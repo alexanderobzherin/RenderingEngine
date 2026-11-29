@@ -8,7 +8,9 @@ namespace rendering_engine
 Actor2D::Actor2D(Scene& scene)
 	:
 	bUpdateOnTick(true),
-	mScene(scene)
+	mScene(scene),
+	mLifetime(0.0f),
+	mElapsedTime(0.0f)
 {
 	mRenderContext = mScene.GetSceneManager().GetRenderResourceContext();
 }
@@ -61,8 +63,15 @@ const SceneComponent2D& Actor2D::GetTransform() const
 	return mRootComponent;
 }
 
-void Actor2D::Update(float)
+void Actor2D::Update(float deltaTime)
 {
+	mElapsedTime += deltaTime;
+	if ((mLifetime > 0.0f) && (mElapsedTime >= mLifetime))
+	{
+		OnLifetimeIsOver();
+		Destroy();
+	}
+
 	if (!bUpdateOnTick)
 		return;
 
@@ -108,6 +117,10 @@ void Actor2D::Shutdown()
 Scene& Actor2D::GetScene()
 {
 	return mScene;
+}
+
+void Actor2D::OnLifetimeIsOver()
+{
 }
 
 

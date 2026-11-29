@@ -63,8 +63,15 @@ const SceneComponent& Actor::GetTransform() const
 	return mRootComponent;
 }
 
-void Actor::Update(float)
+void Actor::Update(float deltaTime)
 {
+	mElapsedTime += deltaTime;
+	if ((mLifetime > 0.0f) && (mElapsedTime >= mLifetime))
+	{
+		OnLifetimeIsOver();
+		Destroy();
+	}
+
 	if (!bUpdateOnTick)
 		return;
 
@@ -105,6 +112,15 @@ void Actor::Shutdown()
     mWards.clear();
 
     mRootComponent.AttachTo(nullptr);
+}
+
+Scene& Actor::GetScene()
+{
+	return mScene;
+}
+
+void Actor::OnLifetimeIsOver()
+{
 }
 
 

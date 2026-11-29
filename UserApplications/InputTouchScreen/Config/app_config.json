@@ -1,8 +1,8 @@
 {
   "appName": "InputTouchScreen",
   "isFullScreen": false,
-  "screenWidth": 800,
-  "screenHeight": 600,
+  "screenWidth": 1920,
+  "screenHeight": 1080,
 
   "text": {
     "scripts": [

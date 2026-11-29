@@ -159,6 +159,8 @@ public:
 	 */
 	bool IsPendingDestroy() const { return bPendingDestroy; }
 
+	inline float GetTimeElapsed() const { return mElapsedTime; }
+
 	Actor2D(const Actor2D&) = delete;
 	Actor2D& operator=(const Actor2D&) = delete;
 
@@ -203,16 +205,22 @@ protected:
 	 */
 	Scene& GetScene();
 
+	virtual void OnLifetimeIsOver();
+
 protected:
 	SceneComponent2D mRootComponent;
 	bool bUpdateOnTick;
 
 	bool bPendingDestroy = false;
 
+	float mLifetime;
+
 private:
 	Scene& mScene;
 	RenderResourceContext mRenderContext;
 	std::vector<Drawable2D*> mWards;
+
+	float mElapsedTime;
 };
 
 }// namespace rendering_engine

@@ -150,6 +150,8 @@ public:
 	 */
 	bool IsPendingDestroy() const { return bPendingDestroy; }
 
+	inline float GetTimeElapsed() const { return mElapsedTime; }
+
     Actor(const Actor&) = delete;
     Actor& operator=(const Actor&) = delete;
 
@@ -186,16 +188,31 @@ protected:
     template <typename T, typename V>
     T* CreateSubobject(V arg);
 
+	/**
+	 * @brief Returns the owning Scene.
+	 *
+	 * Provides access to the scene that contains this actor.
+	 *
+	 * @return Reference to the parent Scene.
+	 */
+	Scene& GetScene();
+
+	virtual void OnLifetimeIsOver();
+
 protected:
     SceneComponent mRootComponent;
 	bool bUpdateOnTick;
 
 	bool bPendingDestroy = false;
 
+	float mLifetime;
+
 private:
     Scene& mScene;
     RenderResourceContext mRenderContext;
     std::vector<Drawable3D*> mWards;
+
+	float mElapsedTime;
 
 };
 

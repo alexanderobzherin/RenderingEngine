@@ -18,6 +18,8 @@ class SceneManager;
 
 namespace application
 {
+class TouchScreenManager;
+class TouchEffectActor;
 
 class StartLevel : public Scene
 {
@@ -27,6 +29,9 @@ public:
 	void Initialize() override;
 	void Update(float deltaTime) override;
 
+private:
+	TouchScreenManager* mTouchScreenManager;
+	TouchEffectActor* mTestTouchEffect;
 };
 
 } //application
