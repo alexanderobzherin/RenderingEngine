@@ -45,7 +45,8 @@ void TouchCoordinatesActor::Update(float deltaTime)
 
 void TouchCoordinatesActor::SetCoordinateLabel(const glm::vec2& screenCoordinate)
 {
-	std::string label = "Input at X: " + std::to_string(screenCoordinate.x) + " , Y: " + std::to_string(screenCoordinate.y);
+	std::string label = "Input at X: " + std::to_string(static_cast<int>(screenCoordinate.x)) 
+		+ " , Y: " + std::to_string(static_cast<int>(screenCoordinate.y));
 	mTouchPosTextLabel->SetText(label);
 }
 

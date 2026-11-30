@@ -9,7 +9,10 @@ namespace rendering_engine
 Actor::Actor(Scene& scene)
 	:
 	bUpdateOnTick(true),
-	mScene(scene)
+	bPendingDestroy(false),
+	mLifetime(0.0F),
+	mScene(scene),
+	mElapsedTime(0.0f)
 {
 	mRenderContext = mScene.GetSceneManager().GetRenderResourceContext();
 }

@@ -8,7 +8,7 @@
 #include "actor_2d.hpp"
 #include "input_event.hpp"
 
-#include <unordered_set>
+#include <vector>
 
 using namespace rendering_engine;
 
@@ -38,8 +38,10 @@ private:
 	void SpawnTouchEffectAtPos(const glm::vec2& position);
 	void SpawnTouchCoordinateLabel(const glm::vec2& screenCoord);
 
+	void UpdateCoordinateLayout();
+
 private:
-	std::unordered_set<TouchCoordinatesActor*> mTouchCoordinatesActor;
+	std::vector<TouchCoordinatesActor*> mTouchCoordinatesActors;
 	const glm::vec2 mTopCenterPos{-300.0f, -300.0f};
 	const glm::vec2 mRowHeight{0.0f, 50.0f};
 };

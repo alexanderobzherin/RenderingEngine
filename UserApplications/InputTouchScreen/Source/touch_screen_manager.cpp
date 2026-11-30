@@ -39,12 +39,23 @@ void TouchScreenManager::Update(float deltaTime)
 	}
 }
 
+void TouchScreenManager::UpdateCoordinateLayout()
+{
+	for (std::size_t i = 0; i < mTouchCoordinatesActors.size(); ++i)
+	{
+		const auto position = mTopCenterPos + mRowHeight * static_cast<float>(i + 1);
+		mTouchCoordinatesActors[i]->SetPosition(position);
+	}
+}
+
 void TouchScreenManager::UnregisterTouchCoordinatesActor(TouchCoordinatesActor* actor)
 {
-	auto found = mTouchCoordinatesActor.find(actor);
-	if (found != mTouchCoordinatesActor.end())
+	const auto found = std::find(mTouchCoordinatesActors.begin(), mTouchCoordinatesActors.end(), actor);
+
+	if (found != mTouchCoordinatesActors.end())
 	{
-		found = mTouchCoordinatesActor.erase(found);
+		mTouchCoordinatesActors.erase(found);
+		UpdateCoordinateLayout();
 	}
 }
 
@@ -113,11 +124,10 @@ void TouchScreenManager::SpawnTouchCoordinateLabel(const glm::vec2& screenCoord)
 {
 	auto* actor = GetScene().SpawnActor2D<TouchCoordinatesActor>();
 	actor->SetParent(this);
-	mTouchCoordinatesActor.emplace(actor);
-	const auto position = mTopCenterPos + 
-		(mRowHeight * static_cast<float>(mTouchCoordinatesActor.size()));
-	actor->SetPosition(position);
 	actor->SetCoordinateLabel(screenCoord);
+	mTouchCoordinatesActors.push_back(actor);
+	const auto position = mTopCenterPos + (mRowHeight * static_cast<float>(mTouchCoordinatesActors.size()));
+	actor->SetPosition(position);
 }
 
 } // namespace application

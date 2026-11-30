@@ -210,9 +210,7 @@ protected:
 protected:
 	SceneComponent2D mRootComponent;
 	bool bUpdateOnTick;
-
-	bool bPendingDestroy = false;
-
+	bool bPendingDestroy;
 	float mLifetime;
 
 private:
