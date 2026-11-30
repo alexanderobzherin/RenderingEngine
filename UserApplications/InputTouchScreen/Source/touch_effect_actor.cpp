@@ -16,7 +16,7 @@ TouchEffectActor::TouchEffectActor(Scene& scene)
 	:
 	Actor2D(scene)
 {
-
+	mLifetime = 1.0f;
 }
 
 void TouchEffectActor::Initialize()
@@ -36,6 +36,9 @@ void TouchEffectActor::Initialize()
 void TouchEffectActor::Update(float deltaTime)
 {
 	Actor2D::Update(deltaTime);
+
+	const float alpha = 1.0f - (GetTimeElapsed() / mLifetime);
+	mRectangle2D->SetColor({ sColor, alpha });
 }
 
 } // namespace application

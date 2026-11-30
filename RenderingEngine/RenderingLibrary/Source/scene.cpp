@@ -82,15 +82,23 @@ void Scene::Update(float deltaTime)
 		}
 	}
 
-	for (auto& actor : mActors)
+	const std::size_t actorCount = mActors.size();
+
+	for (std::size_t i = 0; i < actorCount; ++i)
 	{
+		auto* actor = mActors[i];
+
 		if (!actor->IsPendingDestroy())
 		{
 			actor->Update(deltaTime);
 		}
 	}
-	for (auto& actor2D : mActors2D)
+	const std::size_t actor2DCount = mActors2D.size();
+
+	for (std::size_t i = 0; i < actor2DCount; ++i)
 	{
+		auto* actor2D = mActors2D[i];
+
 		if (!actor2D->IsPendingDestroy())
 		{
 			actor2D->Update(deltaTime);

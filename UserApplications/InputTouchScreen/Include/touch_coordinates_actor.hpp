@@ -19,6 +19,7 @@ namespace application
 
 class TouchCoordinatesActor : public Actor2D
 {
+	friend class TouchScreenManager;
 public:
 	TouchCoordinatesActor(Scene& scene);
 
@@ -26,10 +27,15 @@ public:
 
 	void Update(float deltaTime) override;
 
+	void SetCoordinateLabel(const glm::vec2& screenCoordinate);
+
 protected:
+	void SetParent(TouchScreenManager* parent);
 	void OnLifetimeIsOver() override;
 
 private:
+	static const glm::vec3 sTextColor;
+	TouchScreenManager* mParent;
 	TextBlock2D* mTouchPosTextLabel;
 };
 

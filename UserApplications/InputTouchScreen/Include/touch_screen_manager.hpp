@@ -8,15 +8,17 @@
 #include "actor_2d.hpp"
 #include "input_event.hpp"
 
+#include <unordered_set>
+
 using namespace rendering_engine;
 
 namespace rendering_engine
 {
-
 }
 
 namespace application
 {
+class TouchCoordinatesActor;
 
 class TouchScreenManager : public Actor2D
 {
@@ -27,11 +29,19 @@ public:
 
 	void Update(float deltaTime) override;
 
+	void UnregisterTouchCoordinatesActor(TouchCoordinatesActor* actor);
+
 private:
 	void ProcessInputEvent(const InputEvent& inputEvent);
 	void ProcessMouseClick(const MouseButtonEvent& mouseEvent);
 	void ProcessTouchInput(const TouchEvent& touchEvent);
 	void SpawnTouchEffectAtPos(const glm::vec2& position);
+	void SpawnTouchCoordinateLabel(const glm::vec2& screenCoord);
+
+private:
+	std::unordered_set<TouchCoordinatesActor*> mTouchCoordinatesActor;
+	const glm::vec2 mTopCenterPos{-300.0f, -300.0f};
+	const glm::vec2 mRowHeight{0.0f, 50.0f};
 };
 
 } // namespace application
