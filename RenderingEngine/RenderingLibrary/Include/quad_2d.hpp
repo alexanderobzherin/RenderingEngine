@@ -7,6 +7,7 @@
 
 #include "rendering_engine_export.hpp"
 #include "drawable_2d.hpp"
+#include "material_types.hpp"
 
 namespace rendering_engine
 {
@@ -29,7 +30,7 @@ public:
 	 * @brief Constructs the Quad2D with a render context.
 	 * @param renderContext Resource context.
 	 */
-	Quad2D(RenderResourceContext renderContext, Scene& scene);
+	Quad2D(std::string materialName, RenderResourceContext renderContext, Scene& scene);
 
 	/**
 	 * @copydoc DrawableComponent::Initialize
@@ -46,8 +47,17 @@ public:
 	 */
 	void Draw(const Camera2D& camera) override;
 
+	void SetMaterialParameter(const std::string& name, float value);
+	void SetMaterialParameter(const std::string& name, const glm::vec2& value);
+	void SetMaterialParameter(const std::string& name, const glm::vec3& value);
+	void SetMaterialParameter(const std::string& name, const glm::vec4& value);
+
+
 	Quad2D(const Quad2D& rhs) = delete;
 	Quad2D& operator=(const Quad2D& rhs) = delete;
+
+private:
+	std::string mMaterialName;
 };
 
 } // namespace rendering_engine

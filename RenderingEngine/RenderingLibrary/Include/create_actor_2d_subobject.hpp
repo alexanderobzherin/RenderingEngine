@@ -11,6 +11,7 @@
 #include "rectangle_2d.hpp"
 #include "text_block_2d.hpp"
 #include "sprite_2d.hpp"
+#include "quad_2d.hpp"
 
 namespace rendering_engine
 {
@@ -42,5 +43,15 @@ inline Sprite2D* Actor2D::CreateSubobject<Sprite2D, std::string>(std::string tex
 	sprite2D->UpdateOnTick(bUpdateOnTick);
 
 	return sprite2D;
+}
+
+template <>
+inline Quad2D* Actor2D::CreateSubobject<Quad2D, std::string>(std::string materialName)
+{
+	auto quad2D = mScene.Spawn<Quad2D>(materialName);
+	mWards.push_back(quad2D);
+	quad2D->UpdateOnTick(bUpdateOnTick);
+
+	return quad2D;
 }
 } // namespace rendering_engine

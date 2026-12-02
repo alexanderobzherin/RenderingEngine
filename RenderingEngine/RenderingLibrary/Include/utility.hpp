@@ -13,6 +13,7 @@
 #include <unordered_map>
 
 #include "rendering_engine_export.hpp"
+#include "material_types.hpp"
 
 namespace rendering_engine
 {
@@ -95,6 +96,14 @@ public:
 	 * @param filename Path to the shader file.
 	 * @return Vector containing the binary data.
 	 */
+
+	 /**
+	  * @brief Reads a material definition from a JSON asset.
+	  * @param filename Material filename or packed asset entry.
+	  * @return Material settings with calculated parameter layout.
+	  */
+	static MaterialSettings ReadMaterialSettings(const std::string& filename);
+
     static std::vector<char> ReadShaderBinaryFile( std::string const & filename );
 	/**
 	 * @brief Returns a list of full file paths in the given directory.
@@ -139,6 +148,9 @@ public:
 
 	/// @brief Returns absolute path to Content/Fonts.
 	static std::filesystem::path GetFontsFolderPath();
+
+	/// @brief Returns absolute path to Content/Materials.
+	static std::filesystem::path GetMaterialsFolderPath();
 
 	/// @brief Returns absolute path to Content/Shaders.
 	static std::filesystem::path GetShadersFolderPath();
@@ -186,6 +198,7 @@ public:
 		static std::filesystem::path const sModelsRelativePathFolder;
 		static std::filesystem::path const sFontsRelativePathFolder;
 		static std::filesystem::path const sShadersRelativePathFolder;
+		static std::filesystem::path const sMaterialsRelativePathFolder;
 		static std::filesystem::path const sAppConfigFilePath;
 		static std::filesystem::path const sLogFolderPath;
 		

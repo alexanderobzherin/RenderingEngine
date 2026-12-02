@@ -128,7 +128,7 @@ private:
 
     IRenderer* mRenderer;
     std::unique_ptr<IMaterialRenderResources> mGpuHandle;
-    const std::vector<MaterialParameterLayoutEntry>* mParameterLayout;
+    const std::vector<MaterialParameterLayoutEntry> mParameterLayout;
 };
 
 } // namespace rendering_engine

@@ -52,6 +52,7 @@ void SceneManager::Initialize()
 
 	mMaterialCache = std::make_shared<MaterialCache>(mRenderer);
 	mMaterialCache->CreateBuildInMaterials();
+	mMaterialCache->BuildMaterials();
 
 	mTextRenderer = std::make_shared<TextRenderer>(GetRenderResourceContext());
 	mTextRenderer->StoreFontAtlasesInFiles(false);

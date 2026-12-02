@@ -171,14 +171,17 @@ set(SHADER_COMPILER $ENV{glslc})
 
 # Shader compilation
 set(BUILDIN_SOURCE_SHADER_PATH "${PROJECT_SOURCE_DIR}/Assets/Shaders")
+set(PATH_TO_SOURCE_MATERIALS "${PROJECT_SOURCE_DIR}/Assets/Materials")
 set(PATH_TO_SOURCE_TEXTURES "${PROJECT_SOURCE_DIR}/Assets/Textures")
 set(PATH_TO_SOURCE_MODELS "${PROJECT_SOURCE_DIR}/Assets/Models")
 set(PATH_TO_SOURCE_FONTS "${PROJECT_SOURCE_DIR}/Assets/Fonts")
 set(PATH_TO_APP_CONFIG "${PROJECT_SOURCE_DIR}/Config")
 file(MAKE_DIRECTORY
+    "${PATH_TO_SOURCE_MATERIALS}"
     "${PATH_TO_SOURCE_TEXTURES}"
     "${PATH_TO_SOURCE_MODELS}"
 )
+file(COPY ${PATH_TO_SOURCE_MATERIALS} DESTINATION "${PROJECT_BINARY_DIR}/Content")
 file(COPY ${PATH_TO_SOURCE_TEXTURES} DESTINATION "${PROJECT_BINARY_DIR}/Content")
 file(COPY ${PATH_TO_SOURCE_MODELS} DESTINATION "${PROJECT_BINARY_DIR}/Content")
 file(COPY ${PATH_TO_SOURCE_FONTS} DESTINATION "${PROJECT_BINARY_DIR}/Content")
@@ -217,6 +220,12 @@ set(rectangle2D_vert_spv "${PATH_TO_COMPILED_SHADER_PATH}/Rectangle2D/Rectangle2
 set(rectangle2D_frag_source "${PATH_TO_SOURCE_SHADER}/Rectangle2D/Rectangle2D.frag")
 set(rectangle2D_frag_spv "${PATH_TO_COMPILED_SHADER_PATH}/Rectangle2D/Rectangle2D_frag.spv")
 
+# Custom application shaders
+set(expandingCircles_vert_source "${PATH_TO_SOURCE_SHADER}/ExpandingCircles/ExpandingCircles.vert")
+set(expandingCircles_vert_spv "${PATH_TO_COMPILED_SHADER_PATH}/ExpandingCircles/ExpandingCircles_vert.spv")
+set(expandingCircles_frag_source "${PATH_TO_SOURCE_SHADER}/ExpandingCircles/ExpandingCircles.frag")
+set(expandingCircles_frag_spv "${PATH_TO_COMPILED_SHADER_PATH}/ExpandingCircles/ExpandingCircles_frag.spv")
+
 if(WIN32)
 add_custom_command(
 	TARGET InputTouchScreen  
@@ -237,6 +246,10 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${BUILDIN_SOURCE_SHADER_PATH}
             ${PROJECT_BINARY_DIR}/Content/Shaders
+
+	COMMAND ${CMAKE_COMMAND} -E copy_directory
+			${PATH_TO_SOURCE_MATERIALS}
+			${PROJECT_BINARY_DIR}/Content/Materials
 
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${PATH_TO_APP_CONFIG}
@@ -263,6 +276,10 @@ add_custom_command(
 
 	# Compile custom user shader from json files via calling MaterialCompiler
 	# TO DO
+	# Compile custom application shaders
+
+	COMMAND cmd /c ${SHADER_COMPILER} ${expandingCircles_vert_source} -o ${expandingCircles_vert_spv}
+	COMMAND cmd /c ${SHADER_COMPILER} ${expandingCircles_frag_source} -o ${expandingCircles_frag_spv}
 
 	TARGET InputTouchScreen POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different

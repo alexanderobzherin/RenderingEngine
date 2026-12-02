@@ -1,0 +1,38 @@
+{
+    "materialName": "ExpandingCircles",
+    "materialDomain": "Sprite2D",
+    "shadingModel": "Unlit",
+    "blendMode": "Translucent",
+
+    "parameters":
+    [
+        {
+            "name": "Color",
+            "type": "Vec4"
+        },
+        {
+            "name": "Size",
+            "type": "Float"
+        },
+        {
+            "name": "GradientFade",
+            "type": "Float"
+        },
+        {
+            "name": "RingsThickness",
+            "type": "Float"
+        },
+        {
+            "name": "RingsNum",
+            "type": "Float"
+        },
+        {
+            "name": "SpeedAndDirection",
+            "type": "Float"
+        },
+        {
+            "name": "Time",
+            "type": "Float"
+        }
+    ]
+}

@@ -40,18 +40,18 @@ PackedMaterialData Material::PackMaterialParameters()
 {
     PackedMaterialData result;
 
-    if (!mParameterLayout)
+    if (mParameterLayout.empty())
         return result;
 
     // Preallocate full buffer size
     size_t totalSize = 0;
-    for (const auto& e : *mParameterLayout)
+    for (const auto& e : mParameterLayout)
         totalSize = std::max(totalSize, e.offset + e.size);
 
     result.buffer.resize(totalSize);
-    result.layout = *mParameterLayout;
+    result.layout = mParameterLayout;
 
-    for (const auto& entry : *mParameterLayout)
+    for (const auto& entry : mParameterLayout)
     {
         uint8_t* dst = result.buffer.data() + entry.offset;
 

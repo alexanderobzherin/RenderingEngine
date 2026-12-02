@@ -3,6 +3,7 @@
 #include "scene_component_2d.hpp"
 #include "rectangle_2d.hpp"
 #include "color_space.hpp"
+#include "material_types.hpp"
 
 using namespace rendering_engine;
 
@@ -25,20 +26,34 @@ void TouchEffectActor::Initialize()
 
 	bUpdateOnTick = true;
 
-	Rectangle2D::Properties rectangleProp;
-	rectangleProp.size = sSize;
-	rectangleProp.color = { sColor, 1.0f };
+	const std::string materialName{ "ExpandingCircles" };
+	mExpandingCircles = CreateSubobject<Quad2D>(materialName);
+	mExpandingCircles->GetTransform().AttachTo(&mRootComponent);
 
-	mRectangle2D = CreateSubobject<Rectangle2D>(rectangleProp);
-	mRectangle2D->GetTransform().AttachTo(&mRootComponent);
+    mExpandingCircles->GetTransform().SetScale(sSize);
+
+    mExpandingCircles->SetMaterialParameter("Color", glm::vec4{ sColor, 1.0f });
+    mExpandingCircles->SetMaterialParameter("Size", 1.0f);
+    mExpandingCircles->SetMaterialParameter("GradientFade", 0.8857f);
+    mExpandingCircles->SetMaterialParameter("RingsThickness", 1.0f);
+    mExpandingCircles->SetMaterialParameter("RingsNum", 1.0f);
+    mExpandingCircles->SetMaterialParameter("SpeedAndDirection", -2.0f);
+    mExpandingCircles->SetMaterialParameter("Time", 0.0f);
 }
 
 void TouchEffectActor::Update(float deltaTime)
 {
 	Actor2D::Update(deltaTime);
 
-	const float alpha = 1.0f - (GetTimeElapsed() / mLifetime);
-	mRectangle2D->SetColor({ sColor, alpha });
+    const float elapsedTime = GetTimeElapsed();
+
+    const float alpha = glm::clamp(
+        1.0f - elapsedTime / mLifetime,
+        0.0f,
+        1.0f);
+
+    mExpandingCircles->SetMaterialParameter("Color", glm::vec4{ sColor, alpha });
+    mExpandingCircles->SetMaterialParameter("Time", elapsedTime);
 }
 
 } // namespace application

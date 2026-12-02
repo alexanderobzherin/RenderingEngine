@@ -11,7 +11,7 @@ using namespace rendering_engine;
 
 namespace rendering_engine
 {
-class Rectangle2D;
+class Quad2D;
 }
 
 namespace application
@@ -29,7 +29,7 @@ public:
 private:
 	static const glm::vec3 sColor;
 	static const glm::vec2 sSize;
-	Rectangle2D* mRectangle2D;
+	Quad2D* mExpandingCircles;
 };
 
 } // namespace application

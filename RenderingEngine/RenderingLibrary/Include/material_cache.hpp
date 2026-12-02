@@ -47,6 +47,8 @@ public:
 	 */
 	void CreateBuildInMaterials();
 	
+	void BuildMaterials();
+
 	/**
 	 * @brief Adds a new Material instance using the provided settings.
 	 * @param matSettings MaterialSettings struct containing metadata and configuration for the new material.

@@ -23,6 +23,7 @@
 #include "sprite_2d.hpp"
 #include "text_block_2d.hpp"
 #include "rectangle_2d.hpp"
+#include "quad_2d.hpp"
 
 namespace rendering_engine
 {
@@ -35,7 +36,9 @@ Sprite2D* Scene::Spawn<Sprite2D, std::string>(std::string textureName);
 
 template <>
 TextBlock2D* Scene::Spawn<TextBlock2D, TextBlock2D::Properties>(TextBlock2D::Properties prop);
-	
+
+template <>
+Quad2D* Scene::Spawn<Quad2D, std::string>(std::string materialName);
 
 template <>
 StaticMesh* Scene::Spawn<StaticMesh, StaticMeshParams>(StaticMeshParams param)
@@ -69,6 +72,15 @@ Rectangle2D* Scene::Spawn<Rectangle2D, Rectangle2D::Properties>(Rectangle2D::Pro
 	Rectangle2D* rectangle2D = static_cast<Rectangle2D*>(mDrawables2D.back());
 	rectangle2D->Initialize();
 	return rectangle2D;
+}
+
+template <>
+Quad2D* Scene::Spawn<Quad2D, std::string>(std::string materialName)
+{
+	mDrawables2D.push_back(new Quad2D(materialName, mSceneManager.GetRenderResourceContext(), *this));
+	Quad2D* quad2D = static_cast<Quad2D*>(mDrawables2D.back());
+	quad2D->Initialize();
+	return quad2D;
 }
 
 } // namespace rendering_engine

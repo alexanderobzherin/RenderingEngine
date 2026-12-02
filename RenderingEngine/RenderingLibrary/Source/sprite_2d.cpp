@@ -38,7 +38,7 @@ void Sprite2D::Initialize()
         materialSettings.materialDomain = MaterialDomain::Sprite2D;
         materialSettings.shadingModel = ShadingModel::Unlit;
         materialSettings.blendMode = BlendMode::Translucent;
-        materialSettings.parameterLayout = &Rectangle2DLayout;
+        materialSettings.parameterLayout = Rectangle2DLayout;
 
         materialCache->AddMaterial(materialSettings);
 

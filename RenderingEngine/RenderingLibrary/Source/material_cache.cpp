@@ -3,7 +3,12 @@
 #include "material.hpp"
 #include "i_material_render_resources.hpp"
 #include "logger.hpp"
+#include "utility.hpp"
+
 #include <chrono>
+#include <algorithm>
+#include <filesystem>
+#include <stdexcept>
 
 namespace rendering_engine
 {
@@ -21,6 +26,8 @@ MaterialCache::~MaterialCache()
 	LOG_DEBUG("MaterialCache destroyed.");
 	mRenderer->UnregisterObserver(this);
 }
+
+
 
 void MaterialCache::CreateBuildInMaterials()
 {
@@ -65,7 +72,7 @@ void MaterialCache::CreateBuildInMaterials()
 	setTestSprite2d.materialDomain = MaterialDomain::Sprite2D;
 	setTestSprite2d.shadingModel = ShadingModel::Unlit;
 	setTestSprite2d.blendMode = BlendMode::Translucent;
-	setTestSprite2d.parameterLayout = &Rectangle2DLayout;
+	setTestSprite2d.parameterLayout = Rectangle2DLayout;
 
 	AddMaterial(setTestSprite2d);
 	Material* testSprite2dMat = GetMaterial(setTestSprite2d.materialName);
@@ -81,7 +88,7 @@ void MaterialCache::CreateBuildInMaterials()
 	rectangle2D.materialDomain = MaterialDomain::Sprite2D;
 	rectangle2D.shadingModel = ShadingModel::Unlit;
 	rectangle2D.blendMode = BlendMode::Translucent;
-	rectangle2D.parameterLayout = &Rectangle2DLayout;
+	rectangle2D.parameterLayout = Rectangle2DLayout;
 
 	AddMaterial(rectangle2D);
 	Material* rectangle2DMat = GetMaterial(rectangle2D.materialName);
@@ -95,6 +102,80 @@ void MaterialCache::CreateBuildInMaterials()
 
 	LOG_INFO("Built-in materials created in " +
 		std::to_string(totalMs) + " ms.");
+}
+
+void MaterialCache::BuildMaterials()
+{
+	LOG_INFO("Building application materials...");
+
+	const auto start = std::chrono::steady_clock::now();
+
+	std::vector<std::string> materialFiles;
+
+	if (Utility::IsPackageProvided())
+	{
+		for (const auto& entry : Utility::GetPackEntries())
+		{
+			const std::filesystem::path entryPath(entry.first);
+
+			if (entryPath.parent_path() == "Materials" &&
+				entryPath.extension() == ".json")
+			{
+				materialFiles.push_back(entry.first);
+			}
+		}
+	}
+	else
+	{
+		const auto materialsPath = Utility::GetMaterialsFolderPath();
+
+		if (std::filesystem::exists(materialsPath))
+		{
+			for (const auto& entry : std::filesystem::directory_iterator(materialsPath))
+			{
+				if (entry.is_regular_file() &&
+					entry.path().extension() == ".json")
+				{
+					materialFiles.push_back(entry.path().string());
+				}
+			}
+		}
+	}
+
+	std::sort(materialFiles.begin(), materialFiles.end());
+
+	for (const auto& filename : materialFiles)
+	{
+		MaterialSettings settings = Utility::ReadMaterialSettings(filename);
+		const std::string materialName = settings.materialName;
+		if (GetMaterial(materialName))
+		{
+			LOG_WARNING("Material already registered: " + materialName);
+			continue;
+		}
+
+		AddMaterial(settings);
+
+		Material* material = GetMaterial(materialName);
+
+		if (!material)
+		{
+			throw std::runtime_error("Failed to register material: " + materialName);
+		}
+
+		LOG_DEBUG("Creating material: " + materialName);
+
+		material->InitializeRenderResources();
+	}
+
+	const auto end = std::chrono::steady_clock::now();
+
+	const float totalMs = std::chrono::duration<float, std::milli>(end - start).count();
+
+	LOG_INFO(
+		"Application materials created: " +
+		std::to_string(materialFiles.size()) +
+		", in " + std::to_string(totalMs) + " ms.");
 }
 
 void MaterialCache::AddMaterial(MaterialSettings matSettings)

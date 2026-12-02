@@ -1,6 +1,8 @@
 #include "utility.hpp"
 #include <nlohmann/json.hpp>
 #include <limits>
+#include <stdexcept>
+#include <unordered_set>
 
 namespace rendering_engine
 {
@@ -14,6 +16,7 @@ path const Utility::sFontsRelativePathFolder = sContentRelativePathFolder / "Fon
 path const Utility::sShadersRelativePathFolder = sContentRelativePathFolder / "Shaders";
 path const Utility:: sAppConfigFilePath = path{} / "Config" / "app_config.json";
 path const Utility::sLogFolderPath = path{} / "Logs";
+path const Utility::sMaterialsRelativePathFolder = sContentRelativePathFolder / "Materials";
 
 path Utility::sShadersBinaryPath;
 path Utility::sApplicationPath;
@@ -111,6 +114,159 @@ AppConfig Utility::ReadConfigFile()
 	}
 
 	return cfg;
+}
+
+MaterialSettings Utility::ReadMaterialSettings(const std::string& filename)
+{
+	try
+	{
+		nlohmann::json materialData;
+
+		if (IsPackageProvided())
+		{
+			const auto data = ReadPackedFile(filename);
+
+			if (data.empty())
+			{
+				throw std::runtime_error("Failed to read packed material file.");
+			}
+
+			materialData = nlohmann::json::parse(data);
+		}
+		else
+		{
+			std::ifstream file(filename);
+
+			if (!file.is_open())
+			{
+				throw std::runtime_error("Failed to open material file.");
+			}
+
+			materialData = nlohmann::json::parse(file);
+		}
+
+		MaterialSettings settings;
+
+		settings.materialName = materialData.at("materialName").get<std::string>();
+		settings.parentMaterialName = materialData.value("parentMaterialName", std::string{});
+
+		if (settings.materialName.empty())
+		{
+			throw std::runtime_error("Material name cannot be empty.");
+		}
+
+		// Material domain
+		const auto domain = materialData.at("materialDomain").get<std::string>();
+
+		if (domain == "Surface3D")
+		{
+			settings.materialDomain = MaterialDomain::Surface3D;
+		}
+		else if (domain == "Sprite2D")
+			settings.materialDomain = MaterialDomain::Sprite2D;
+		else
+			throw std::runtime_error(
+				"Unknown material domain: " + domain);
+
+		// Shading model
+		const auto shadingModel = materialData.at("shadingModel").get<std::string>();
+
+		if (shadingModel == "Lit")
+			settings.shadingModel = ShadingModel::Lit;
+		else if (shadingModel == "Unlit")
+			settings.shadingModel = ShadingModel::Unlit;
+		else
+			throw std::runtime_error(
+				"Unknown shading model: " + shadingModel);
+
+		// Blend mode
+		const auto blendMode = materialData.at("blendMode").get<std::string>();
+
+		if (blendMode == "Opaque")
+			settings.blendMode = BlendMode::Opaque;
+		else if (blendMode == "Translucent")
+			settings.blendMode = BlendMode::Translucent;
+		else
+			throw std::runtime_error("Unknown blend mode: " + blendMode);
+
+		// Material parameters
+		if (!materialData.contains("parameters"))
+			return settings;
+
+		const auto& parameters = materialData.at("parameters");
+
+		if (!parameters.is_array())
+		{
+			throw std::runtime_error("Material parameters must be an array.");
+		}
+
+		std::size_t offset = 0;
+		std::unordered_set<std::string> parameterNames;
+
+		using ParameterType =
+			MaterialParameterLayoutEntry::Type;
+
+		for (const auto& parameter : parameters)
+		{
+			MaterialParameterLayoutEntry entry{};
+
+			entry.name = parameter.at("name").get<std::string>();
+			const auto type = parameter.at("type").get<std::string>();
+
+			if (entry.name.empty() || !parameterNames.insert(entry.name).second)
+			{
+				throw std::runtime_error("Empty or duplicate parameter name: " + entry.name);
+			}
+
+			std::size_t alignment = 0;
+
+			if (type == "Float")
+			{
+				entry.type = ParameterType::Float;
+				entry.size = 4;
+				alignment = 4;
+			}
+			else if (type == "Vec2")
+			{
+				entry.type = ParameterType::Vec2;
+				entry.size = 8;
+				alignment = 8;
+			}
+			else if (type == "Vec3")
+			{
+				entry.type = ParameterType::Vec3;
+				entry.size = 12;
+				alignment = 16;
+			}
+			else if (type == "Vec4")
+			{
+				entry.type = ParameterType::Vec4;
+				entry.size = 16;
+				alignment = 16;
+			}
+			else
+			{
+				throw std::runtime_error(
+					"Unknown material parameter type: " + type);
+			}
+
+			offset = ((offset + alignment - 1) / alignment) * alignment;
+
+			entry.offset = offset;
+
+			offset += entry.size;
+
+			settings.parameterLayout.push_back(entry);
+		}
+
+		return settings;
+	}
+	catch (const std::exception& exception)
+	{
+		throw std::runtime_error(
+			"Failed to read material settings from '" +
+			filename + "': " + exception.what());
+	}
 }
 
 std::vector<char> Utility::ReadShaderBinaryFile( std::string const & filename )
@@ -263,6 +419,11 @@ std::filesystem::path Utility::GetModelsFolderPath()
 std::filesystem::path Utility::GetFontsFolderPath()
 {
 	return ResolveProjectRoot() / sFontsRelativePathFolder;
+}
+
+std::filesystem::path Utility::GetMaterialsFolderPath()
+{
+	return ResolveProjectRoot() / sMaterialsRelativePathFolder;
 }
 
 std::filesystem::path Utility::GetShadersFolderPath()

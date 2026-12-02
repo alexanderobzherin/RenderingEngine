@@ -70,7 +70,7 @@ struct MaterialSettings
     BlendMode blendMode;
     ShadingModel shadingModel;
 
-    const std::vector<MaterialParameterLayoutEntry>* parameterLayout = nullptr;
+    std::vector<MaterialParameterLayoutEntry> parameterLayout;
 };
 
 /**
