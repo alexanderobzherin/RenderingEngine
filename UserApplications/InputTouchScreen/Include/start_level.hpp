@@ -31,7 +31,6 @@ public:
 
 private:
 	TouchScreenManager* mTouchScreenManager;
-	TouchEffectActor* mTestTouchEffect;
 };
 
 } //application

@@ -72,8 +72,6 @@ void main()
     // Final Color and Opacity
 
     vec3 emissiveColor = packedParamsUbo.Color.rgb * rings;
-
-    float opacity = circularGradient * packedParamsUbo.Color.a;
-
-    outColor = vec4(emissiveColor, opacity);
+    float opacity = circularGradient * rings * packedParamsUbo.Color.a;
+    outColor = vec4(emissiveColor, clamp(opacity, 0.0, 1.0));
 }

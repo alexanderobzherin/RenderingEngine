@@ -24,10 +24,9 @@ public:
 	TouchCoordinatesActor(Scene& scene);
 
 	void Initialize() override;
-
 	void Update(float deltaTime) override;
-
 	void SetCoordinateLabel(const glm::vec2& screenCoordinate);
+	glm::vec2 GetLabelDimensions() const;
 
 protected:
 	void SetParent(TouchScreenManager* parent);

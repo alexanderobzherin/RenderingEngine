@@ -292,4 +292,9 @@ std::vector<PointHitResult2D> Scene::QueryPoint2D(
 	return mCollisionWorld2D.QueryPoint(worldPoint);
 }
 
+ScreenSettings Scene::GetScreenSettings() const
+{
+	return mSceneManager.GetApplication()->GetScreenSettings();
+}
+
 } // namespace rendering_engine

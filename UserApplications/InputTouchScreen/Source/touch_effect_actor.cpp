@@ -17,7 +17,7 @@ TouchEffectActor::TouchEffectActor(Scene& scene)
 	:
 	Actor2D(scene)
 {
-	mLifetime = 1.0f;
+	mLifetime = 0.5f;
 }
 
 void TouchEffectActor::Initialize()
@@ -47,10 +47,8 @@ void TouchEffectActor::Update(float deltaTime)
 
     const float elapsedTime = GetTimeElapsed();
 
-    const float alpha = glm::clamp(
-        1.0f - elapsedTime / mLifetime,
-        0.0f,
-        1.0f);
+    const float timeInterpolatedAlpha = glm::clamp(1.0f - elapsedTime / mLifetime, 0.0f, 1.0f);
+    const float alpha = (mLifetime > 0.0f) ? timeInterpolatedAlpha : 1.0f;
 
     mExpandingCircles->SetMaterialParameter("Color", glm::vec4{ sColor, alpha });
     mExpandingCircles->SetMaterialParameter("Time", elapsedTime);

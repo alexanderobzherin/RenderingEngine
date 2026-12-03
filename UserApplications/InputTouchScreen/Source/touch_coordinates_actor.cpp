@@ -33,6 +33,8 @@ void TouchCoordinatesActor::Initialize()
 	tbProp.fontSize = 22U;
 	mTouchPosTextLabel = CreateSubobject<TextBlock2D>(tbProp);
 	mTouchPosTextLabel->GetTransform().AttachTo(&mRootComponent);
+	mTouchPosTextLabel->SetTextColor({ sTextColor, 1.0f });
+
 }
 
 void TouchCoordinatesActor::Update(float deltaTime)
@@ -48,6 +50,11 @@ void TouchCoordinatesActor::SetCoordinateLabel(const glm::vec2& screenCoordinate
 	std::string label = "Input at X: " + std::to_string(static_cast<int>(screenCoordinate.x)) 
 		+ " , Y: " + std::to_string(static_cast<int>(screenCoordinate.y));
 	mTouchPosTextLabel->SetText(label);
+}
+
+glm::vec2 TouchCoordinatesActor::GetLabelDimensions() const
+{
+	return mTouchPosTextLabel->GetDimensions();
 }
 
 void TouchCoordinatesActor::SetParent(TouchScreenManager* parent)

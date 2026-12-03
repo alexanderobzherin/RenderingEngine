@@ -14,6 +14,9 @@ using namespace rendering_engine;
 
 namespace application
 {
+const float TouchScreenManager::sTopPad = 50.0f;
+const float TouchScreenManager::sRowPadding = 0.0f;
+
 TouchScreenManager::TouchScreenManager(Scene& scene)
 	:
 	Actor2D(scene)
@@ -43,7 +46,14 @@ void TouchScreenManager::UpdateCoordinateLayout()
 {
 	for (std::size_t i = 0; i < mTouchCoordinatesActors.size(); ++i)
 	{
-		const auto position = mTopCenterPos + mRowHeight * static_cast<float>(i + 1);
+		// Screen senter coordinate is {0, 0}
+		const float labelLength = mTouchCoordinatesActors[i]->GetLabelDimensions().x;
+		const float labelHeight = mTouchCoordinatesActors[i]->GetLabelDimensions().y;
+
+		const glm::vec2 topScreen = { 0.0f, -(static_cast<float>(GetScene().GetScreenSettings().height) / 2.0f) };
+		const glm::vec2 position = topScreen + glm::vec2{ 0.0f, sTopPad } +
+			+glm::vec2{ -(labelLength / 2.0f), (labelHeight* static_cast<float>(i + 1)) + sRowPadding };
+
 		mTouchCoordinatesActors[i]->SetPosition(position);
 	}
 }
@@ -126,7 +136,14 @@ void TouchScreenManager::SpawnTouchCoordinateLabel(const glm::vec2& screenCoord)
 	actor->SetParent(this);
 	actor->SetCoordinateLabel(screenCoord);
 	mTouchCoordinatesActors.push_back(actor);
-	const auto position = mTopCenterPos + (mRowHeight * static_cast<float>(mTouchCoordinatesActors.size()));
+
+	// Screen senter coordinate is {0, 0}
+	const float labelLength = actor->GetLabelDimensions().x;
+	const float labelHeight = actor->GetLabelDimensions().y;
+
+	const glm::vec2 topScreen = { 0.0f, -(static_cast<float>(GetScene().GetScreenSettings().height) / 2.0f) };
+	const glm::vec2 position = topScreen + glm::vec2{0.0f, sTopPad} +
+		+ glm::vec2{ -(labelLength / 2.0f), (labelHeight * static_cast<float>(mTouchCoordinatesActors.size())) + sRowPadding };
 	actor->SetPosition(position);
 }
 

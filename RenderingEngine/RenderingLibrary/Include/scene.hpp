@@ -10,6 +10,7 @@
 #include <string>
 
 #include "rendering_engine_export.hpp"
+#include "i_application.hpp"
 #include "drawable_component.hpp"
 #include "collision_world_2d.hpp"
 #include "interaction_router_2d.hpp"
@@ -138,6 +139,8 @@ public:
 	 * @return All matching geometries.
 	 */
 	std::vector<PointHitResult2D> QueryPoint2D(const glm::vec2& worldPoint) const;
+
+	ScreenSettings GetScreenSettings() const;
 
 	/**
 	 * @brief Spawns and registers a drawable of type T.

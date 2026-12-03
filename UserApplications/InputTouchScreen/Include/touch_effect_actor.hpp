@@ -21,9 +21,7 @@ class TouchEffectActor : public Actor2D
 {
 public:
 	TouchEffectActor(Scene& scene);
-
 	void Initialize() override;
-
 	void Update(float deltaTime) override;
 
 private:

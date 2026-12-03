@@ -42,8 +42,11 @@ private:
 
 private:
 	std::vector<TouchCoordinatesActor*> mTouchCoordinatesActors;
-	const glm::vec2 mTopCenterPos{-300.0f, -300.0f};
-	const glm::vec2 mRowHeight{0.0f, 50.0f};
+	static const float sTopPad;
+	static const float sRowPadding;
+
+	//const glm::vec2 mTopCenterPos{-300.0f, -300.0f};
+	//const glm::vec2 mRowHeight{0.0f, 50.0f};
 };
 
 } // namespace application
