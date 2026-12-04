@@ -108,29 +108,17 @@ compile_shader()
     "$SHADER_COMPILER" "$source_file" -o "$output_file"
 }
 
-compile_shader "$SHADER_DIR/BasicTexture3D/BasicTexture3D.vert" \
-               "$SHADER_DIR/BasicTexture3D/BasicTexture3D_vert.spv"
-compile_shader "$SHADER_DIR/BasicTexture3D/BasicTexture3D.frag" \
-               "$SHADER_DIR/BasicTexture3D/BasicTexture3D_frag.spv"
+find "$SHADER_DIR" -type f \( -name '*.vert' -o -name '*.frag' \) |
+while IFS= read -r source_file
+do
+    shader_dir=$(dirname "$source_file")
+    shader_name=$(basename "$source_file")
+    shader_base=${shader_name%.*}
+    shader_ext=${shader_name##*.}
 
-compile_shader "$SHADER_DIR/FlatColorFiltering/FlatColorFiltering.vert" \
-               "$SHADER_DIR/FlatColorFiltering/FlatColorFiltering_vert.spv"
-compile_shader "$SHADER_DIR/FlatColorFiltering/FlatColorFiltering.frag" \
-               "$SHADER_DIR/FlatColorFiltering/FlatColorFiltering_frag.spv"
+    output_file="${shader_dir}/${shader_base}_${shader_ext}.spv"
 
-compile_shader "$SHADER_DIR/Quad2D/Quad2D.vert" \
-               "$SHADER_DIR/Quad2D/Quad2D_vert.spv"
-compile_shader "$SHADER_DIR/Quad2D/Quad2D.frag" \
-               "$SHADER_DIR/Quad2D/Quad2D_frag.spv"
-
-compile_shader "$SHADER_DIR/Font2D/Font2D.vert" \
-               "$SHADER_DIR/Font2D/Font2D_vert.spv"
-compile_shader "$SHADER_DIR/Font2D/Font2D.frag" \
-               "$SHADER_DIR/Font2D/Font2D_frag.spv"
-
-compile_shader "$SHADER_DIR/Rectangle2D/Rectangle2D.vert" \
-               "$SHADER_DIR/Rectangle2D/Rectangle2D_vert.spv"
-compile_shader "$SHADER_DIR/Rectangle2D/Rectangle2D.frag" \
-               "$SHADER_DIR/Rectangle2D/Rectangle2D_frag.spv"
+    compile_shader "$source_file" "$output_file"
+done
 
 echo "Project build completed successfully."

@@ -16,6 +16,7 @@ class TextBlock2D;
 
 namespace application
 {
+class TouchScreenManager;
 
 class TouchCoordinatesActor : public Actor2D
 {
