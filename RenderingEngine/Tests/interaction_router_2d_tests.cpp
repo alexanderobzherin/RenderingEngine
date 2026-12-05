@@ -100,6 +100,15 @@ protected:
         return scene.GetInteractionRouter2D();
     }
 
+    glm::vec2 MoveSecondTarget()
+    {
+        const glm::vec2 screenPosition{ 600.0f, 300.0f };
+
+        secondTransform.SetPosition(camera->ScreenToWorld(screenPosition));
+
+        return screenPosition;
+    }
+
     void SetUp() override
     {
         camera = std::make_shared<Camera2D>(application);
@@ -129,6 +138,15 @@ protected:
     {
         Router().ProcessMouseButtonEvent(
             MouseButtonEvent{button, action, x, y});
+    }
+    void SendTouch(
+        TouchId id,
+        TouchPhase phase,
+        float x = 400.0f,
+        float y = 300.0f)
+    {
+        Router().ProcessTouchEvent(
+            TouchEvent{ id, phase, glm::vec2{x, y} });
     }
 };
 
@@ -460,4 +478,363 @@ TEST_F(InteractionRouter2DTest, MissingCameraCancelsCapture)
 
     EXPECT_EQ(state.cancelled, 1);
     EXPECT_EQ(state.released, 0);
+}
+
+TEST_F(InteractionRouter2DTest, TouchEndInsideReportsTrue)
+{
+    CallbackState state;
+
+    Router().RegisterTarget(
+        &first, state.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+
+    EXPECT_EQ(state.pressed, 1);
+    EXPECT_EQ(state.released, 0);
+    EXPECT_EQ(state.cancelled, 0);
+
+    SendTouch(1, TouchPhase::Ended);
+
+    EXPECT_EQ(state.pressed, 1);
+    EXPECT_EQ(state.released, 1);
+    EXPECT_EQ(state.cancelled, 0);
+    EXPECT_TRUE(state.lastReleasedInside);
+}
+
+TEST_F(InteractionRouter2DTest, TouchStartOutsideDoesNothing)
+{
+    CallbackState state;
+
+    Router().RegisterTarget(
+        &first, state.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started, 700.0f, 500.0f);
+    SendTouch(1, TouchPhase::Ended, 700.0f, 500.0f);
+
+    EXPECT_EQ(state.pressed, 0);
+    EXPECT_EQ(state.released, 0);
+    EXPECT_EQ(state.cancelled, 0);
+}
+
+TEST_F(InteractionRouter2DTest, TouchEndOutsideReportsFalse)
+{
+    CallbackState state;
+
+    Router().RegisterTarget(
+        &first, state.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+    SendTouch(1, TouchPhase::Ended, 700.0f, 500.0f);
+
+    EXPECT_EQ(state.pressed, 1);
+    EXPECT_EQ(state.released, 1);
+    EXPECT_EQ(state.cancelled, 0);
+    EXPECT_FALSE(state.lastReleasedInside);
+}
+
+TEST_F(InteractionRouter2DTest, TouchMovePreservesCapture)
+{
+    CallbackState state;
+
+    Router().RegisterTarget(
+        &first, state.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+    SendTouch(1, TouchPhase::Moved, 700.0f, 500.0f);
+
+    EXPECT_EQ(state.pressed, 1);
+    EXPECT_EQ(state.released, 0);
+    EXPECT_EQ(state.cancelled, 0);
+
+    SendTouch(1, TouchPhase::Moved);
+    SendTouch(1, TouchPhase::Ended);
+
+    EXPECT_EQ(state.pressed, 1);
+    EXPECT_EQ(state.released, 1);
+    EXPECT_EQ(state.cancelled, 0);
+    EXPECT_TRUE(state.lastReleasedInside);
+}
+
+TEST_F(InteractionRouter2DTest, TouchCancelInvokesCallback)
+{
+    CallbackState state;
+
+    Router().RegisterTarget(
+        &first, state.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+    SendTouch(1, TouchPhase::Cancelled);
+
+    EXPECT_EQ(state.pressed, 1);
+    EXPECT_EQ(state.released, 0);
+    EXPECT_EQ(state.cancelled, 1);
+
+    SendTouch(1, TouchPhase::Ended);
+
+    EXPECT_EQ(state.released, 0);
+
+    // The target can be captured again after cancellation.
+    SendTouch(2, TouchPhase::Started);
+    SendTouch(2, TouchPhase::Ended);
+
+    EXPECT_EQ(state.pressed, 2);
+    EXPECT_EQ(state.released, 1);
+    EXPECT_EQ(state.cancelled, 1);
+}
+
+TEST_F(InteractionRouter2DTest, MultipleTouchesCaptureDifferentTargets)
+{
+    CallbackState firstState;
+    CallbackState secondState;
+
+    const auto secondPosition = MoveSecondTarget();
+
+    Router().RegisterTarget(
+        &first, firstState.MakeCallbacks());
+
+    Router().RegisterTarget(
+        &second, secondState.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+
+    SendTouch(
+        2, TouchPhase::Started,
+        secondPosition.x, secondPosition.y);
+
+    EXPECT_EQ(firstState.pressed, 1);
+    EXPECT_EQ(secondState.pressed, 1);
+
+    SendTouch(1, TouchPhase::Ended);
+
+    EXPECT_EQ(firstState.released, 1);
+    EXPECT_EQ(secondState.released, 0);
+    EXPECT_EQ(secondState.cancelled, 0);
+
+    SendTouch(
+        2, TouchPhase::Ended,
+        secondPosition.x, secondPosition.y);
+
+    EXPECT_EQ(firstState.released, 1);
+    EXPECT_EQ(secondState.released, 1);
+    EXPECT_TRUE(firstState.lastReleasedInside);
+    EXPECT_TRUE(secondState.lastReleasedInside);
+}
+
+TEST_F(InteractionRouter2DTest, MultipleTouchesCannotCaptureSameTarget)
+{
+    CallbackState state;
+
+    Router().RegisterTarget(
+        &first, state.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+    SendTouch(2, TouchPhase::Started);
+
+    EXPECT_EQ(state.pressed, 1);
+
+    // The second pointer does not own the capture.
+    SendTouch(2, TouchPhase::Ended);
+
+    EXPECT_EQ(state.released, 0);
+
+    SendTouch(1, TouchPhase::Ended);
+
+    EXPECT_EQ(state.released, 1);
+    EXPECT_TRUE(state.lastReleasedInside);
+
+    // The target is available again.
+    SendTouch(3, TouchPhase::Started);
+    SendTouch(3, TouchPhase::Ended);
+
+    EXPECT_EQ(state.pressed, 2);
+    EXPECT_EQ(state.released, 2);
+}
+
+TEST_F(InteractionRouter2DTest, CaptureIgnoresRepeatedTouchStart)
+{
+    CallbackState state;
+
+    Router().RegisterTarget(
+        &first, state.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+    SendTouch(1, TouchPhase::Started);
+
+    EXPECT_EQ(state.pressed, 1);
+
+    SendTouch(1, TouchPhase::Ended);
+
+    EXPECT_EQ(state.released, 1);
+}
+
+TEST_F(InteractionRouter2DTest, MouseAndTouchWithSameIdAreIndependent)
+{
+    CallbackState firstState;
+    CallbackState secondState;
+
+    const auto secondPosition = MoveSecondTarget();
+
+    Router().RegisterTarget(
+        &first, firstState.MakeCallbacks());
+
+    Router().RegisterTarget(
+        &second, secondState.MakeCallbacks());
+
+    Send(InputAction::Press);
+
+    SendTouch(
+        0, TouchPhase::Started,
+        secondPosition.x, secondPosition.y);
+
+    EXPECT_EQ(firstState.pressed, 1);
+    EXPECT_EQ(secondState.pressed, 1);
+
+    Send(InputAction::Release);
+
+    EXPECT_EQ(firstState.released, 1);
+    EXPECT_EQ(secondState.released, 0);
+
+    SendTouch(
+        0, TouchPhase::Ended,
+        secondPosition.x, secondPosition.y);
+
+    EXPECT_EQ(firstState.released, 1);
+    EXPECT_EQ(secondState.released, 1);
+    EXPECT_TRUE(firstState.lastReleasedInside);
+    EXPECT_TRUE(secondState.lastReleasedInside);
+}
+
+TEST_F(InteractionRouter2DTest, MouseAndTouchCannotCaptureSameTarget)
+{
+    CallbackState state;
+
+    Router().RegisterTarget(
+        &first, state.MakeCallbacks());
+
+    Send(InputAction::Press);
+    SendTouch(1, TouchPhase::Started);
+
+    EXPECT_EQ(state.pressed, 1);
+
+    SendTouch(1, TouchPhase::Ended);
+
+    EXPECT_EQ(state.released, 0);
+
+    Send(InputAction::Release);
+
+    EXPECT_EQ(state.released, 1);
+    EXPECT_TRUE(state.lastReleasedInside);
+}
+
+TEST_F(InteractionRouter2DTest, CancelAllInteractionsCancelsAllPointers)
+{
+    CallbackState firstState;
+    CallbackState secondState;
+
+    const auto secondPosition = MoveSecondTarget();
+
+    Router().RegisterTarget(
+        &first, firstState.MakeCallbacks());
+
+    Router().RegisterTarget(
+        &second, secondState.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+
+    SendTouch(
+        2, TouchPhase::Started,
+        secondPosition.x, secondPosition.y);
+
+    EXPECT_EQ(firstState.pressed, 1);
+    EXPECT_EQ(secondState.pressed, 1);
+
+    Router().CancelAllInteractions();
+
+    EXPECT_EQ(firstState.cancelled, 1);
+    EXPECT_EQ(secondState.cancelled, 1);
+
+    SendTouch(1, TouchPhase::Ended);
+
+    SendTouch(
+        2, TouchPhase::Ended,
+        secondPosition.x, secondPosition.y);
+
+    EXPECT_EQ(firstState.released, 0);
+    EXPECT_EQ(secondState.released, 0);
+
+    Router().CancelAllInteractions();
+
+    EXPECT_EQ(firstState.cancelled, 1);
+    EXPECT_EQ(secondState.cancelled, 1);
+}
+
+TEST_F(InteractionRouter2DTest, UnregisterTargetPreservesOtherCaptures)
+{
+    CallbackState firstState;
+    CallbackState secondState;
+
+    const auto secondPosition = MoveSecondTarget();
+
+    Router().RegisterTarget(
+        &first, firstState.MakeCallbacks());
+
+    Router().RegisterTarget(
+        &second, secondState.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+
+    SendTouch(
+        2, TouchPhase::Started,
+        secondPosition.x, secondPosition.y);
+
+    EXPECT_EQ(firstState.pressed, 1);
+    EXPECT_EQ(secondState.pressed, 1);
+
+    Router().UnregisterTarget(&first);
+
+    EXPECT_EQ(firstState.cancelled, 1);
+    EXPECT_EQ(secondState.cancelled, 0);
+
+    SendTouch(1, TouchPhase::Ended);
+
+    EXPECT_EQ(firstState.released, 0);
+
+    SendTouch(
+        2, TouchPhase::Ended,
+        secondPosition.x, secondPosition.y);
+
+    EXPECT_EQ(secondState.released, 1);
+    EXPECT_TRUE(secondState.lastReleasedInside);
+}
+
+TEST_F(InteractionRouter2DTest, MissingCameraCancelsAllCaptures)
+{
+    CallbackState firstState;
+    CallbackState secondState;
+
+    const auto secondPosition = MoveSecondTarget();
+
+    Router().RegisterTarget(
+        &first, firstState.MakeCallbacks());
+
+    Router().RegisterTarget(
+        &second, secondState.MakeCallbacks());
+
+    SendTouch(1, TouchPhase::Started);
+
+    SendTouch(
+        2, TouchPhase::Started,
+        secondPosition.x, secondPosition.y);
+
+    EXPECT_EQ(firstState.pressed, 1);
+    EXPECT_EQ(secondState.pressed, 1);
+
+    scene.SetActiveCamera2D(nullptr);
+
+    SendTouch(1, TouchPhase::Ended);
+
+    EXPECT_EQ(firstState.cancelled, 1);
+    EXPECT_EQ(secondState.cancelled, 1);
+    EXPECT_EQ(firstState.released, 0);
+    EXPECT_EQ(secondState.released, 0);
 }

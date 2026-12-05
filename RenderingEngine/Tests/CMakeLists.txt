@@ -35,6 +35,9 @@ set(SRC_FILES
     ${PROJECT_SOURCE_DIR}/drawable_2d_physical_geometry_tests.cpp
     ${PROJECT_SOURCE_DIR}/camera_2d_tests.cpp
     ${PROJECT_SOURCE_DIR}/interaction_router_2d_tests.cpp
+    ${PROJECT_SOURCE_DIR}/actor_2d_tests.cpp
+    ${PROJECT_SOURCE_DIR}/actor_tests.cpp
+    ${PROJECT_SOURCE_DIR}/scene_tests.cpp
 )
 
 add_executable(RenderingEngine_gtests ${SRC_FILES})
