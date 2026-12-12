@@ -66,6 +66,15 @@ public:
 	 * @brief Updates the scene and its objects.
 	 *
 	 * @param deltaTime Time elapsed since the last frame, in seconds.
+	 * 
+	 * Actors pending destruction are skipped during actor updates.
+	 * The number of actors to update is captured before iterating
+	 * over each actor collection. Actors spawned while their
+	 * corresponding collection is being updated are first
+	 * updated during the next frame.
+	 *
+	 * Pending destruction is processed during the destruction
+	 * flush phase.
 	 */
 	virtual void Update(float deltaTime);
 	/**
@@ -139,7 +148,14 @@ public:
 	 * @return All matching geometries.
 	 */
 	std::vector<PointHitResult2D> QueryPoint2D(const glm::vec2& worldPoint) const;
-
+	/**
+	 * @brief Returns the current application screen settings.
+	 *
+	 * Provides access to the application screen configuration,
+	 * including its current dimensions and fullscreen state.
+	 *
+	 * @return Current ScreenSettings obtained from the application.
+	 */
 	ScreenSettings GetScreenSettings() const;
 
 	/**

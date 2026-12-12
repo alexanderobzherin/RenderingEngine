@@ -114,6 +114,15 @@ public:
 	 *
 	 * Derived classes should call Actor::Update(deltaTime)
 	 * before or after custom logic as appropriate.
+	 * The base implementation accumulates elapsed time and
+	 * checks whether the configured actor lifetime has expired.
+	 *
+	 * If a positive lifetime is reached or exceeded,
+	 * OnLifetimeIsOver() is invoked and the actor is scheduled
+	 * for deferred destruction.
+	 *
+	 * Lifetime tracking remains active independently of
+	 * bUpdateOnTick.
 	 *
 	 * @param deltaTime Time elapsed since last frame (seconds).
 	 */
@@ -136,6 +145,8 @@ public:
 	 * The actor is not deleted immediately. Instead:
 	 *  - Attached drawable subobjects are detached and scheduled for destruction.
 	 *  - The actor is added to the Scene's pending destruction queue.
+	 * Repeated calls are safe. If the actor is already pending
+	 * destruction, subsequent calls have no effect.
 	 *
 	 * @note
 	 *  - Do not manually delete actors.
@@ -149,7 +160,14 @@ public:
 	 * @return True if Destroy() has been called and the actor is awaiting removal.
 	 */
 	bool IsPendingDestroy() const { return bPendingDestroy; }
-
+	/**
+	 * @brief Returns the accumulated actor lifetime.
+	 *
+	 * The elapsed time is accumulated by the base Update()
+	 * implementation, independently of transform ticking.
+	 *
+	 * @return Elapsed time in seconds.
+	 */
 	inline float GetTimeElapsed() const { return mElapsedTime; }
 
     Actor(const Actor&) = delete;
@@ -196,20 +214,39 @@ protected:
 	 * @return Reference to the parent Scene.
 	 */
 	Scene& GetScene();
-
+	/**
+	 * @brief Called when the configured actor lifetime expires.
+	 *
+	 * Invoked by the base Update() implementation when the
+	 * accumulated elapsed time reaches or exceeds mLifetime.
+	 *
+	 * Derived classes may override this method to perform
+	 * expiration-specific logic before the actor is scheduled
+	 * for deferred destruction.
+	 *
+	 * @note The default implementation performs no action.
+	 */
 	virtual void OnLifetimeIsOver();
 
 protected:
     SceneComponent mRootComponent;
 	bool bUpdateOnTick;
 	bool bPendingDestroy;
+	/**
+	 * @brief Configured actor lifetime in seconds.
+	 *
+	 * A positive value enables automatic actor destruction
+	 * when the accumulated elapsed time reaches this value.
+	 * A zero or negative value disables automatic expiration.
+	 * The default value is zero.
+	 */
 	float mLifetime;
 
 private:
     Scene& mScene;
     RenderResourceContext mRenderContext;
     std::vector<Drawable3D*> mWards;
-
+	/// @brief Accumulated actor update time in seconds.
 	float mElapsedTime;
 
 };

@@ -13,19 +13,44 @@
 
 namespace rendering_engine
 {
-
+/**
+ * @brief Platform-specific context for touch backend creation.
+ *
+ * Contains opaque native handles required by individual
+ * touchscreen backend implementations.
+ */
 struct TouchBackendContext
 {
-    // Opaque, platform-specific context.
+    /// @brief Native application window handle.
     void* nativeWindow = nullptr;
+    /// @brief Optional native application context.
     void* nativeApplication = nullptr;
 };
 
+/**
+ * @brief Callback used to deliver platform-independent
+ *        touchscreen events.
+ */
 using TouchEventCallback = std::function<void(const TouchEvent&)>;
 
+/**
+ * @brief Creates the touchscreen backend for the current platform.
+ */
 class TouchBackendfactory
 {
 public:
+    /**
+     * @brief Creates a platform-specific touchscreen backend.
+     *
+     * @param context Native platform context.
+     * @param callback Callback receiving touchscreen events.
+     *
+     * @return Owned touchscreen backend, or nullptr if
+     *         no backend is available for the supplied context
+     *         or platform.
+     *
+     * @note Backend initialization may throw an exception.
+     */
     static std::unique_ptr<ITouchBackend> CreateTouchBackend(const TouchBackendContext& context, TouchEventCallback callback);
 
 };

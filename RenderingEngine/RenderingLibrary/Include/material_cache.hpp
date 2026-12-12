@@ -46,7 +46,18 @@ public:
 	 * In the future, materials will be created by parsing JSON files from a materials folder.
 	 */
 	void CreateBuildInMaterials();
-	
+
+	/**
+	 * @brief Builds materials from application material assets.
+	 *
+	 * Discovers JSON material definitions in the application
+	 * materials directory, loads their settings, and initializes
+	 * the corresponding material resources.
+	 *
+	 * Material definitions are processed in sorted order.
+	 * Definitions with already registered material names
+	 * are skipped.
+	 */
 	void BuildMaterials();
 
 	/**

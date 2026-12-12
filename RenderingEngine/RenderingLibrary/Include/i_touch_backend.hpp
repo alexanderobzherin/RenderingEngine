@@ -6,11 +6,22 @@
 
 namespace rendering_engine
 {
-
+/**
+ * @brief Common interface for platform-specific touch backends.
+ *
+ * Implementations receive native touchscreen input and
+ * forward platform-independent touch events to the
+ * Input Controller.
+ */
 class ITouchBackend
 {
 public:
     virtual ~ITouchBackend() = default;
+    /**
+     * @brief Processes pending native touchscreen events.
+     *
+     * Called during the application input-processing frame.
+     */
     virtual void PollEvents() = 0;
 };
 

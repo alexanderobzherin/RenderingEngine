@@ -16,22 +16,22 @@ namespace rendering_engine
 {
 
 /**
- * @brief Linux/X11 touchscreen input backend using XInput2.
- *
- * Receives native XInput2 touch events and translates them
- * into platform-independent Rendering Engine TouchEvents.
- *
- * The backend owns a separate X11 Display connection.
- * The target X11 window must remain valid throughout
- * the backend's lifetime.
+ * @brief Native touchscreen backend for Linux and FreeBSD
+ *        using XInput2 on X11.
  *
  * Requires XInput2 version 2.2 or later.
+ * Owns a separate X11 display connection.
  */
 class XInput2TouchBackend final : public ITouchBackend
 {
 public:
     using TouchEventCallback = std::function<void(const TouchEvent&)>;
-
+    /**
+     * @brief Initializes native touchscreen event acquisition.
+     *
+     * @param x11WindowId Native X11 window identifier.
+     * @param callback Callback receiving translated touch events.
+     */
     explicit XInput2TouchBackend(std::uint64_t x11WindowId, TouchEventCallback callback);
 
     ~XInput2TouchBackend();

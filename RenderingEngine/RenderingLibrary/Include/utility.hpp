@@ -91,19 +91,29 @@ public:
 	 * @return Populated AppConfig structure.
 	 */
 	static AppConfig ReadConfigFile();
+
+	/**
+	 * @brief Reads a material definition from a JSON asset.
+	 *
+	 * Supports material definitions stored as individual files
+	 * or entries in a packed application asset archive.
+	 *
+	 * Calculates the material parameter layout, including
+	 * parameter sizes, alignment, and offsets.
+	 *
+	 * @param filename Material filename or packed asset entry.
+	 * @return Material settings with calculated parameter layout.
+	 *
+	 * @throws std::runtime_error If the material definition
+	 *         cannot be loaded or contains invalid settings.
+	 */
+	static MaterialSettings ReadMaterialSettings(const std::string& filename);
+
 	/**
 	 * @brief Reads a binary shader file from disk.
 	 * @param filename Path to the shader file.
 	 * @return Vector containing the binary data.
 	 */
-
-	 /**
-	  * @brief Reads a material definition from a JSON asset.
-	  * @param filename Material filename or packed asset entry.
-	  * @return Material settings with calculated parameter layout.
-	  */
-	static MaterialSettings ReadMaterialSettings(const std::string& filename);
-
     static std::vector<char> ReadShaderBinaryFile( std::string const & filename );
 	/**
 	 * @brief Returns a list of full file paths in the given directory.

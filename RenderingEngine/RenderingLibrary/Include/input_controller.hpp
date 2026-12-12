@@ -48,9 +48,24 @@ public:
      * Clears frame-specific input transitions, accumulated
      * scroll offsets, and the event collection while preserving
      * the current key and mouse button states.
+     * Clears the touch transition states and the input event
+     * collection from the previous frame.
+     *
+     * Active touch contacts and their current positions are
+     * preserved across frames.
      */
     void BeginFrame();
-
+    /**
+     * @brief Polls the platform-specific touch input backend.
+     *
+     * Processes pending native touchscreen events and forwards
+     * them to the Input Controller.
+     *
+     * If no touchscreen backend is available, this method
+     * performs no action.
+     *
+     * Called by the engine during the input-processing phase.
+     */
     void PollEvents();
     /**
      * @brief Processes a keyboard input event.

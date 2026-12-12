@@ -27,8 +27,14 @@ class RE_API Quad2D : public Drawable2D
 {
 public:
 	/**
-	 * @brief Constructs the Quad2D with a render context.
-	 * @param renderContext Resource context.
+	 * @brief Constructs a 2D quad using a named material.
+	 *
+	 * The material is resolved through the engine's material
+	 * cache during initialization.
+	 *
+	 * @param materialName Name of the material used by the quad.
+	 * @param renderContext Rendering resource context.
+	 * @param scene Reference to the owning Scene.
 	 */
 	Quad2D(std::string materialName, RenderResourceContext renderContext, Scene& scene);
 
@@ -46,12 +52,34 @@ public:
 	 * @copydoc Drawable2D::Draw
 	 */
 	void Draw(const Camera2D& camera) override;
-
+	/**
+	 * @brief Sets a floating-point material parameter.
+	 *
+	 * @param name Name of the material parameter.
+	 * @param value Floating-point parameter value.
+	 */
 	void SetMaterialParameter(const std::string& name, float value);
+	/**
+	 * @brief Sets a two-component vector material parameter.
+	 *
+	 * @param name Name of the material parameter.
+	 * @param value Two-component vector value.
+	 */
 	void SetMaterialParameter(const std::string& name, const glm::vec2& value);
+	/**
+	 * @brief Sets a three-component vector material parameter.
+	 *
+	 * @param name Name of the material parameter.
+	 * @param value Three-component vector value.
+	 */
 	void SetMaterialParameter(const std::string& name, const glm::vec3& value);
+	/**
+	 * @brief Sets a four-component vector material parameter.
+	 *
+	 * @param name Name of the material parameter.
+	 * @param value Four-component vector value.
+	 */
 	void SetMaterialParameter(const std::string& name, const glm::vec4& value);
-
 
 	Quad2D(const Quad2D& rhs) = delete;
 	Quad2D& operator=(const Quad2D& rhs) = delete;
