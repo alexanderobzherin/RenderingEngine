@@ -586,7 +586,7 @@ Section "InputClass"
     Identifier "ILITEK touchscreen portrait orientation"
     MatchProduct "ILITEK ILITEK-TP"
     MatchIsTouchscreen "on"
-    Option "TransformationMatrix" "0 1 0 -1 0 1 0 0 1"
+    Option "TransformationMatrix" "0 -1 1 1 0 0 0 0 1"
 EndSection
 ```
 
@@ -606,9 +606,9 @@ DISPLAY=:0 xinput list-props "ILITEK ILITEK-TP"
 Expected Coordinate Transformation Matrix:
 
 ```text
-0.000000, 1.000000, 0.000000,
--1.000000, 0.000000, 1.000000,
-0.000000, 0.000000, 1.000000
+ 0.000000, -1.000000, 1.000000,
+ 1.000000,  0.000000, 0.000000,
+ 0.000000,  0.000000, 1.000000
 ```
 
 The libinput Calibration Matrix remains unchanged (identity). The same
@@ -617,12 +617,11 @@ rotation must not be applied to both transformation mechanisms.
 XInput device IDs and Linux `/dev/input/eventN` paths may change between
 boots and should not be hardcoded.
 
-The configuration was validated after a complete power cycle. Physical
-touch activation accurately matched the rendered button boundaries in
-the `TestButton` application.
+The touchscreen coordinate transformation was initially validated using the `TestButton` application. However, subsequent validation using the `InputTouchScreen` application revealed that the original transformation rotated touch coordinates in the opposite direction to the required display orientation.
 
-No touchscreen-specific coordinate correction is required in the
-Rendering Engine itself.
+The corrected transformation was validated on the physical HMI reference platform using `InputTouchScreen`. Touch effect actors accurately appear at the physical contact positions across the display, and the reported screen coordinates increase from left to right along the X-axis and from top to bottom along the Y-axis.
+
+No touchscreen-specific coordinate correction is required in the Rendering Engine itself.
 
 ## Application Deployment Workflow
 

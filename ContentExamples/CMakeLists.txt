@@ -5,3 +5,4 @@
 
 add_subdirectory(MultilingualTextDemo)
 add_subdirectory(InputKeyboardMouse)
+add_subdirectory(InputTouchScreen)

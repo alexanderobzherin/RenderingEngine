@@ -1,6 +1,6 @@
 {
   "appName": "InputTouchScreen",
-  "isFullScreen": false,
+  "isFullScreen": true,
   "screenWidth": 1920,
   "screenHeight": 1080,
 
@@ -17,5 +17,5 @@
 
   "useSmoothedFPS": true,
   "targetFPS": 60,
-  "showStatsOverlay": true
+  "showStatsOverlay": false
 }
