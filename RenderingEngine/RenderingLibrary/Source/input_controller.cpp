@@ -85,6 +85,9 @@ void InputController::BeginFrame()
 
     mMouseScrollX = 0.0;
     mMouseScrollY = 0.0;
+
+    mMouseDelta = glm::dvec2(0.0);
+    mMouseDragDeltas.clear();
 }
 
 void InputController::PollEvents()
@@ -148,6 +151,18 @@ void InputController::OnMouseButtonEvent(const MouseButtonEvent& event)
 
 void InputController::OnMouseMoveEvent(const MouseMoveEvent& event)
 {
+    const glm::dvec2 delta(
+        event.x - mMouseX,
+        event.y - mMouseY);
+
+    mMouseDelta += delta;
+
+    for (const auto button : mPressedMouseButtons)
+    {
+        auto result = mMouseDragDeltas.try_emplace(button, glm::dvec2(0.0));
+        result.first->second += delta;
+    }
+
     mMouseX = event.x;
     mMouseY = event.y;
 
@@ -290,6 +305,23 @@ double InputController::GetMouseX() const
 double InputController::GetMouseY() const
 {
     return mMouseY;
+}
+
+glm::dvec2 InputController::GetMouseDelta() const
+{
+    return mMouseDelta;
+}
+
+glm::dvec2 InputController::GetMouseDragDelta(MouseButton button) const
+{
+    const auto it = mMouseDragDeltas.find(button);
+
+    if (it != mMouseDragDeltas.end())
+    {
+        return it->second;
+    }
+
+    return glm::dvec2(0.0);
 }
 
 const std::vector<InputEvent>& InputController::GetEvents() const

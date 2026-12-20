@@ -35,9 +35,6 @@ private:
 
 	std::unique_ptr<CameraController> mCameraController;
 
-	glm::dvec2 mPreviousMousePosition{ 0.0 };
-	bool mWasRotatingCamera = false;
-
 	float mMouseSensitivity = 0.15f;
 
 };

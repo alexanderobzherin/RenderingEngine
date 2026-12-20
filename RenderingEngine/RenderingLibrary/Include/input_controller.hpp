@@ -192,6 +192,25 @@ public:
      * @return Vertical cursor position.
      */
     double GetMouseY() const;
+
+    /**
+     * @brief Returns the cursor displacement accumulated
+     * during the current input frame.
+     *
+     * @return Cursor displacement in window coordinates.
+     */
+    glm::dvec2 GetMouseDelta() const;
+
+    /**
+     * @brief Returns the cursor displacement accumulated
+     * while the specified mouse button was held down
+     * during the current input frame.
+     *
+     * @param button Mouse button associated with the drag.
+     * @return Accumulated drag displacement.
+     */
+    glm::dvec2 GetMouseDragDelta(MouseButton button) const;
+
     /**
      * @brief Returns input events collected during the current frame.
      *
@@ -238,6 +257,9 @@ private:
 
     double mMouseX = 0.0;
     double mMouseY = 0.0;
+
+    glm::dvec2 mMouseDelta{ 0.0 };
+    std::unordered_map<MouseButton, glm::dvec2> mMouseDragDeltas;
 
     std::vector<InputEvent> mEvents;
 

@@ -44,31 +44,17 @@ void StartLevel::ProcessCameraInput(float deltaTime)
 
     if (!input)
     {
-        mWasRotatingCamera = false;
         return;
     }
 
     // Camera rotation
-    const glm::dvec2 mousePosition(input->GetMouseX(), input->GetMouseY());
+    const glm::dvec2 mouseDelta = input->GetMouseDragDelta(MouseButton::Left);
 
-    const bool isRotatingCamera = input->IsMouseButtonDown(MouseButton::Left);
-
-    if (mWasRotatingCamera)
-    {
-        const glm::dvec2 mouseDelta = mousePosition - mPreviousMousePosition;
-
-        mCameraController->Rotate(
-            -static_cast<float>(mouseDelta.y)
-            * mMouseSensitivity,
-            -static_cast<float>(mouseDelta.x)
-            * mMouseSensitivity);
-    }
-
-    mPreviousMousePosition = mousePosition;
-    mWasRotatingCamera = isRotatingCamera;
+    mCameraController->Rotate(
+        -static_cast<float>(mouseDelta.y) * mMouseSensitivity,
+        -static_cast<float>(mouseDelta.x) * mMouseSensitivity);
 
     // Camera movement
-
     glm::vec3 movementAmount(0.0f);
 
     if (input->IsKeyDown(Key::W))
