@@ -20,32 +20,37 @@ void AppTime::SetCurrentTime(const std::chrono::steady_clock::time_point& curren
 	mCurrentTime = currentTime;
 }
 
-const std::chrono::milliseconds& AppTime::TotalAppTime() const
+const Duration& AppTime::TotalAppTime() const
 {
 	return mTotalAppTime;
 }
 
 float AppTime::TotalAppTimeMilliseconds() const
 {
-	return std::chrono::duration_cast<std::chrono::duration<float>>(TotalAppTime()).count();
+	return std::chrono::duration<float, std::milli>(mTotalAppTime).count();
 }
 
-void AppTime::SetTotalAppTime(const std::chrono::milliseconds& totalAppTime)
+void AppTime::SetTotalAppTime(const Duration& totalAppTime)
 {
 	mTotalAppTime = totalAppTime;
 }
 
 float AppTime::ElapsedAppTimeSeconds() const
 {
-	return std::chrono::duration_cast<std::chrono::duration<float>>(ElapsedAppTime()).count();
+	return std::chrono::duration<float>(mElapsedAppTime).count();
 }
 
-const std::chrono::milliseconds& AppTime::ElapsedAppTime() const
+float AppTime::ElapsedAppTimeMilliseconds() const
+{
+	return std::chrono::duration<float, std::milli>(mElapsedAppTime).count();
+}
+
+const Duration& AppTime::ElapsedAppTime() const
 {
 	return mElapsedAppTime;
 }
 
-void AppTime::SetElapsedAppTime(const std::chrono::milliseconds& elapsedAppTime)
+void AppTime::SetElapsedAppTime(const Duration& elapsedAppTime)
 {
 	mElapsedAppTime = elapsedAppTime;
 }

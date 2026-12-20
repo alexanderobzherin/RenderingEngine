@@ -39,10 +39,10 @@ void AppClock::UpdateAppTime(AppTime& appTime)
 {
 	mLastTime = mCurrentTime;
 	mCurrentTime = std::chrono::steady_clock::now();
-	
-	appTime.SetCurrentTime( mCurrentTime );
-	appTime.SetTotalAppTime( std::chrono::duration_cast<std::chrono::milliseconds>(mCurrentTime - mStartTime) );
-	appTime.SetElapsedAppTime( std::chrono::duration_cast<std::chrono::milliseconds>(mCurrentTime - mLastTime) );
+
+	appTime.SetCurrentTime(mCurrentTime);
+	appTime.SetTotalAppTime(mCurrentTime - mStartTime);
+	appTime.SetElapsedAppTime(mCurrentTime - mLastTime);
 }
 
 } //rendering_engine

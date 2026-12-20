@@ -9,7 +9,7 @@
  *
  * @details
  * AppTime measures and stores total and per-frame elapsed time using
- * `std::chrono::high_resolution_clock`. It is typically used by the main
+ * `std::chrono::steady_clock`. It is typically used by the main
  * game loop to calculate delta times and track total uptime.
  *
  * Example:
@@ -25,6 +25,8 @@
 
 namespace rendering_engine
 {
+using Duration = std::chrono::steady_clock::duration;
+
 /**
  * @class AppTime
  * @brief Manages current, total, and elapsed time for the application.
@@ -42,22 +44,24 @@ public:
 	/// Sets the current high-resolution time point
 	void SetCurrentTime(const std::chrono::steady_clock::time_point& currentTime);
 	/// Returns total accumulated application time since start.
-	const std::chrono::milliseconds& TotalAppTime() const;
+	const Duration& TotalAppTime() const;
 	/// Returns total accumulated time in milliseconds (float).
 	float TotalAppTimeMilliseconds() const;
 	/// Sets total accumulated application time.
-	void SetTotalAppTime(const std::chrono::milliseconds& totalAppTime);
-	/// Returns elapsed time since the last frame in milliseconds (float).
+	void SetTotalAppTime(const Duration& totalAppTime);
+	/// Returns elapsed time since the last frame in seconds (float).
 	float ElapsedAppTimeSeconds() const;
+	/// Returns elapsed time since the last frame in milliseconds (float).
+	float ElapsedAppTimeMilliseconds() const;
 	/// Returns elapsed time since the last frame.
-	const std::chrono::milliseconds& ElapsedAppTime() const;
+	const Duration& ElapsedAppTime() const;
 	/// Sets elapsed time since the last frame.
-	void SetElapsedAppTime(const std::chrono::milliseconds& elapsedAppTime);
+	void SetElapsedAppTime(const Duration& elapsedAppTime);
 
 private:
 	std::chrono::steady_clock::time_point mCurrentTime;
-	std::chrono::milliseconds mTotalAppTime;
-	std::chrono::milliseconds mElapsedAppTime;
+	Duration mTotalAppTime;
+	Duration mElapsedAppTime;
 };
 
 } //rendering_engine

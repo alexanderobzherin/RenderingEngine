@@ -8,7 +8,7 @@
  * @brief High-resolution clock for updating application time.
  *
  * @details
- * AppClock measures precise frame timing using `std::chrono::high_resolution_clock`
+ * AppClock measures precise frame timing using `std::chrono::steady_clock`
  * and updates an associated AppTime instance each frame. It tracks the start,
  * last, and current timestamps, enabling the engine to compute total and
  * delta time values.
