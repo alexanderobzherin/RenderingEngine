@@ -21,6 +21,10 @@ Camera::Camera(IApplication& app)
 		static_cast<float>(mApp.GetScreenSettings().height);
 }
 
+Camera::~Camera()
+{
+}
+
 void Camera::Initialize()
 {
 	UpdateProjectionMatrix();

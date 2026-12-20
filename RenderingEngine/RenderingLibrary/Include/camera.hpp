@@ -56,7 +56,7 @@ public:
 	/**
 	 * @brief Virtual destructor.
 	 */
-	virtual ~Camera() = default;
+	virtual ~Camera();
 
 	/**
 	 * @brief Initializes camera parameters and matrices.

@@ -20,6 +20,8 @@ namespace rendering_engine
 Scene::Scene(SceneManager& sceneManager)
 	:
 	mSceneManager(sceneManager),
+	mScreenWidth(static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().width)),
+	mScreenHeight(static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().height)),
 	mStatsOverlay(nullptr),
 	mInteractionRouter2D(*this)
 {}
@@ -36,16 +38,18 @@ void Scene::Initialize()
 	if (appConfig.showStatsOverlay)
 	{
 		mStatsOverlay = SpawnActor2D<StatsOverlay>();
-		const float screenWidth = static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().width);
-		const float screenHeight = static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().height);
-		const float x = screenWidth / 2.0f - 200.0f;
-		const float y = -screenHeight / 2.0f + 130.0f;
-		mStatsOverlay->SetPosition(glm::vec2(x, y));
+		PlaceStatOverlay();
 	}
 }
 
 void Scene::Update(float deltaTime)
 {
+	if (IsScreenSizeChanged())
+	{
+		mScreenWidth = static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().width);
+		mScreenHeight = static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().height);
+		PlaceStatOverlay();
+	}
 	// Synchronize the camera with the actual window dimensions.
 	// This runs after GLFW event polling and before mouse hit testing.
 	if (mActiveCamera2D)
@@ -63,8 +67,7 @@ void Scene::Update(float deltaTime)
 	}
 	if (mActiveCamera3D)
 	{
-		// TO DO - uncomment
-		//mActiveCamera3D->Update(deltaTime);
+		mActiveCamera3D->Update(deltaTime);
 	}
 
 	if (auto* input = GetInputController())
@@ -276,6 +279,17 @@ void Scene::SetBackgroundColor(glm::vec3 color)
 	mSceneManager.GetRenderResourceContext().renderer->SetDefaultColor(color.r, color.g, color.b);
 }
 
+void Scene::PlaceStatOverlay()
+{
+	if (mStatsOverlay)
+	{
+		// Place to top right corner
+		const float x = mScreenWidth / 2.0f - 200.0f;
+		const float y = -mScreenHeight / 2.0f + 130.0f;
+		mStatsOverlay->SetPosition(glm::vec2(x, y));
+	}
+}
+
 CollisionWorld2D& Scene::GetCollisionWorld2D()
 {
 	return mCollisionWorld2D;
@@ -295,6 +309,12 @@ std::vector<PointHitResult2D> Scene::QueryPoint2D(
 ScreenSettings Scene::GetScreenSettings() const
 {
 	return mSceneManager.GetApplication()->GetScreenSettings();
+}
+
+bool Scene::IsScreenSizeChanged() const
+{
+	return (mScreenWidth != static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().width)) || 
+		(mScreenHeight != static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().height));
 }
 
 } // namespace rendering_engine

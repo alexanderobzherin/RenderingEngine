@@ -158,6 +158,8 @@ public:
 	 */
 	ScreenSettings GetScreenSettings() const;
 
+	bool IsScreenSizeChanged() const;
+
 	/**
 	 * @brief Spawns and registers a drawable of type T.
 	 *
@@ -270,6 +272,8 @@ protected:
 	 */
 	void SetBackgroundColor(glm::vec3 color);
 
+	void PlaceStatOverlay();
+
 private:
 	/**
 	 * @brief Processes all pending destruction queues.
@@ -288,6 +292,9 @@ private:
 
 private:
 	SceneManager& mSceneManager;
+
+	float mScreenWidth;
+	float mScreenHeight;
 
 	std::shared_ptr<Camera>  mActiveCamera3D;
 	std::shared_ptr<Camera2D> mActiveCamera2D;

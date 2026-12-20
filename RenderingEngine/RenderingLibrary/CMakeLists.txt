@@ -79,6 +79,7 @@ set(HEADER_FILES
 	# Miscalenous
 	${PROJECT_SOURCE_DIR}/Include/vector_definitions.hpp
 	${PROJECT_SOURCE_DIR}/Include/camera.hpp
+	${PROJECT_SOURCE_DIR}/Include/camera_controller.hpp
 	${PROJECT_SOURCE_DIR}/Include/scene_component.hpp
 	${PROJECT_SOURCE_DIR}/Include/scene_component_2d.hpp
 	${PROJECT_SOURCE_DIR}/Include/camera_2d.hpp
@@ -173,6 +174,7 @@ set(SRC_FILES
 
 	# Miscalenous
 	${PROJECT_SOURCE_DIR}/Source/camera.cpp
+	${PROJECT_SOURCE_DIR}/Source/camera_controller.cpp	
 	${PROJECT_SOURCE_DIR}/Source/scene_component.cpp
 	${PROJECT_SOURCE_DIR}/Source/scene_component_2d.cpp
 	${PROJECT_SOURCE_DIR}/Source/camera_2d.cpp
