@@ -33,7 +33,6 @@ public:
 
 	void ProcessCameraInput(float deltaTime);
 private:
-	StaticMesh* mTestCube;
 	Gizmo* mGizmo;
 
 	std::unique_ptr<CameraController> mCameraController;

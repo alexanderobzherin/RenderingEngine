@@ -14,7 +14,7 @@ namespace rendering_engine
 {
 
 template <>
-StaticMesh* Actor::CreateSubobject<StaticMesh>(StaticMeshParams params)
+inline StaticMesh* Actor::CreateSubobject<StaticMesh>(StaticMeshParams params)
 {
 	auto staticMesh = mScene.Spawn<StaticMesh>(params);
 	mWards.push_back(staticMesh);
