@@ -14,6 +14,7 @@ Camera::Camera(IApplication& app)
 	mApp(app),
 	mSceneComponent(std::make_unique<SceneComponent>()),
 	mFieldOfView(sDefaultFieldOfView),
+	mAspectRatio(sDefaultAspectRatio),
 	mNearPlaneDistance(sDefaultNearPlaneDistance),
 	mFarPlaneDistance(sDefaultFarPlaneDistance)
 {
@@ -92,9 +93,18 @@ void Camera::Reset()
 }
 void Camera::UpdateProjectionMatrix()
 {
-	mAspectRatio = static_cast<float>(mApp.GetScreenSettings().width) /
-		static_cast<float>(mApp.GetScreenSettings().height);
-	mProjectionMatrix = glm::perspective(glm::radians(mFieldOfView), mAspectRatio, mNearPlaneDistance, mFarPlaneDistance);
+	const auto& screenSettings = mApp.GetScreenSettings();
+
+	if (screenSettings.width > 0 && screenSettings.height > 0)
+	{
+		mAspectRatio = static_cast<float>(screenSettings.width) / static_cast<float>(screenSettings.height);
+	}
+
+	mProjectionMatrix = glm::perspective(
+		glm::radians(mFieldOfView),
+		mAspectRatio,
+		mNearPlaneDistance,
+		mFarPlaneDistance);
 }
 void Camera::UpdateViewMatrix()
 {
