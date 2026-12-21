@@ -17,6 +17,8 @@ StartLevel::StartLevel(SceneManager& sceneManager)
 	Scene(sceneManager)
 {}
 
+StartLevel::~StartLevel() = default;
+
 void StartLevel::Initialize()
 {
 	Scene::Initialize();

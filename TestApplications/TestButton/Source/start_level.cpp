@@ -20,6 +20,8 @@ StartLevel::StartLevel(SceneManager& sceneManager)
 	mTestButton(nullptr)
 {}
 
+StartLevel::~StartLevel() = default;
+
 void StartLevel::Initialize()
 {
 	Scene::Initialize();

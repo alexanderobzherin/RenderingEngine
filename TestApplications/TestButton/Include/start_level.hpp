@@ -24,6 +24,7 @@ class StartLevel : public Scene
 {
 public:
 	StartLevel(SceneManager& sceneManager);
+	~StartLevel() override;
 
 	void Initialize() override;
 	void Update(float deltaTime) override;

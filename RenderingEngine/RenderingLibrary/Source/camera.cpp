@@ -6,6 +6,7 @@ namespace rendering_engine
 {
 
 const float Camera::sDefaultFieldOfView = 45.0f;
+const float Camera::sDefaultAspectRatio = 1.0f;
 const float Camera::sDefaultNearPlaneDistance = 0.01f;
 const float Camera::sDefaultFarPlaneDistance = 1000.0f;
 

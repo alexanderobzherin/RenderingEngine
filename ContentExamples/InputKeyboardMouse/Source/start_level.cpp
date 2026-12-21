@@ -22,6 +22,8 @@ StartLevel::StartLevel(SceneManager& sceneManager)
 	mKeyboard(nullptr)
 {}
 
+StartLevel::~StartLevel() = default;
+
 void StartLevel::Initialize()
 {
 	Scene::Initialize();
