@@ -71,82 +71,15 @@ void VulkanRenderer::InitializeRenderer()
 
 void VulkanRenderer::DrawFrame()
 {
-    vkWaitForFences(mLogicalDevice, 1, &mInFlightFences[mCurrentFrame], VK_TRUE, UINT64_MAX);
-
-    uint32_t imageIndex;
-    VkResult result = vkAcquireNextImageKHR(mLogicalDevice, mSwapChain, UINT64_MAX, mImageAvailableSemaphores[mCurrentFrame], VK_NULL_HANDLE, &imageIndex);
-
-    if (result == VK_ERROR_OUT_OF_DATE_KHR)
+    if (!BeginFrame())
     {
-        LOG_WARNING("Swapchain out of date. Triggering recreation.");
-        RecreateSwapChain();
         return;
     }
-    else
-    {
-        if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
-        {
-            LOG_ERROR("failed to acquire swap chain image!");
-            throw std::runtime_error("failed to acquire swap chain image!");
-        }
-    }
 
-    vkResetFences(mLogicalDevice, 1, &mInFlightFences[mCurrentFrame]);
+    BeginRenderPass();
+    EndRenderPass();
 
-    vkResetCommandBuffer(mCommandBuffers[mCurrentFrame], /*VkCommandBufferResetFlagBits*/ 0);
-    RecordCommandBuffer(mCommandBuffers[mCurrentFrame], imageIndex);
-
-    VkSubmitInfo submitInfo{};
-    submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-
-    VkSemaphore waitSemaphores[] = { mImageAvailableSemaphores[mCurrentFrame] };
-    VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
-    submitInfo.waitSemaphoreCount = 1;
-    submitInfo.pWaitSemaphores = waitSemaphores;
-    submitInfo.pWaitDstStageMask = waitStages;
-
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &mCommandBuffers[mCurrentFrame];
-
-    VkSemaphore signalSemaphores[] = { mRenderFinishedSemaphores[imageIndex] };
-    submitInfo.signalSemaphoreCount = 1;
-    submitInfo.pSignalSemaphores = signalSemaphores;
-
-    if (vkQueueSubmit(mGraphicsQueue, 1, &submitInfo, mInFlightFences[mCurrentFrame]) != VK_SUCCESS)
-    {
-        LOG_ERROR("failed to submit draw command buffer!");
-        throw std::runtime_error("failed to submit draw command buffer!");
-    }
-
-    VkPresentInfoKHR presentInfo{};
-    presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-
-    presentInfo.waitSemaphoreCount = 1;
-    presentInfo.pWaitSemaphores = signalSemaphores;
-
-    VkSwapchainKHR swapChains[] = { mSwapChain };
-    presentInfo.swapchainCount = 1;
-    presentInfo.pSwapchains = swapChains;
-
-    presentInfo.pImageIndices = &imageIndex;
-
-    result = vkQueuePresentKHR(mPresentQueue, &presentInfo);
-
-    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || mWindowSystem.IsFramebufferResized())
-    {
-        mWindowSystem.ResetFramebufferResizedFlag();
-        RecreateSwapChain();
-    }
-    else
-    {
-        if (result != VK_SUCCESS)
-        {
-            LOG_ERROR("failed to present swap chain image!");
-            throw std::runtime_error("failed to present swap chain image!");
-        }
-    }
-
-    mCurrentFrame = (mCurrentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
+    EndFrame();
 }
 
 bool VulkanRenderer::BeginFrame()
@@ -165,7 +98,12 @@ bool VulkanRenderer::BeginFrame()
 
     mUploadProfile = UploadProfile{};
 
-    vkWaitForFences(mLogicalDevice, 1, &mInFlightFences[mCurrentFrame], VK_TRUE, UINT64_MAX);
+    if (vkWaitForFences(mLogicalDevice, 1, &mInFlightFences[mCurrentFrame], VK_TRUE, UINT64_MAX) != VK_SUCCESS)
+    {
+        throw std::runtime_error("Failed to wait for frame fence.");
+    }
+
+    ReleaseCompletedMeshUploads(mCurrentFrame);
 
     VkResult result = vkAcquireNextImageKHR(mLogicalDevice, mSwapChain, UINT64_MAX, mImageAvailableSemaphores[mCurrentFrame], VK_NULL_HANDLE, &mImageIndex);
 
@@ -210,6 +148,9 @@ void VulkanRenderer::BeginRenderPass()
         LOG_ERROR("failed to begin recording command buffer!");
         throw std::runtime_error("failed to begin recording command buffer!");
     }
+
+    mRecordingFrame = true;
+    RecordPendingMeshUploads(mCommandBuffers[mCurrentFrame]);
 
     VkRenderPassBeginInfo renderPassInfo{};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -262,6 +203,8 @@ void VulkanRenderer::EndFrame()
         LOG_ERROR("failed to submit draw command buffer!");
         throw std::runtime_error("failed to submit draw command buffer!");
     }
+
+    mRecordingFrame = false;
 
     VkPresentInfoKHR presentInfo{};
     presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
@@ -332,6 +275,28 @@ void VulkanRenderer::ShutdownRenderer()
 
     LOG_INFO("Shutting down Vulkan renderer...");
     vkDeviceWaitIdle(mLogicalDevice);
+
+    // Release staging resources from completed submissions.
+    for (std::size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
+    {
+        ReleaseCompletedMeshUploads(i);
+    }
+
+    // Discard upload requests that were never submitted.
+    for (const auto& upload : mPendingMeshUploads)
+    {
+        vkDestroyBuffer(
+            mLogicalDevice,
+            upload.stagingBuffer,
+            nullptr);
+
+        vkFreeMemory(
+            mLogicalDevice,
+            upload.stagingMemory,
+            nullptr);
+    }
+
+    mPendingMeshUploads.clear();
 
     mFrameSerial = std::numeric_limits<uint64_t>::max();
     ProcessDeferredDestruction();
@@ -449,6 +414,80 @@ void VulkanRenderer::CopyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDevice
     vkCmdCopyBuffer(commandBuffer, srcBuffer, dstBuffer, 1, &copyRegion);
 
     EndSingleTimeCommand(commandBuffer);
+}
+
+void VulkanRenderer::QueueMeshBufferUpload(VkBuffer stagingBuffer, VkDeviceMemory stagingMemory, VkBuffer destinationBuffer, VkDeviceSize size)
+{
+    ++mUploadProfile.bufferCopies;
+
+    // Retain synchronous behaviour during initialization
+    // and for uploads requested after frame recording starts.
+    if (mFrameSerial == 0 || mRecordingFrame)
+    {
+        auto commandBuffer = BeginSingleTimeCommand();
+
+        VkBufferCopy copyRegion{};
+        copyRegion.size = size;
+
+        vkCmdCopyBuffer(
+            commandBuffer,
+            stagingBuffer,
+            destinationBuffer,
+            1,
+            &copyRegion);
+
+        RecordMeshUploadBarrier(commandBuffer);
+
+        EndSingleTimeCommand(commandBuffer);
+
+        vkDestroyBuffer(
+            mLogicalDevice, stagingBuffer, nullptr);
+
+        vkFreeMemory(
+            mLogicalDevice, stagingMemory, nullptr);
+
+        return;
+    }
+
+    mPendingMeshUploads.push_back({
+        stagingBuffer,
+        stagingMemory,
+        destinationBuffer,
+        size
+        });
+}
+
+void VulkanRenderer::CancelPendingMeshUpload(VkBuffer destinationBuffer)
+{
+    if (destinationBuffer == VK_NULL_HANDLE)
+    {
+        return;
+    }
+
+    const auto it = std::remove_if(
+        mPendingMeshUploads.begin(),
+        mPendingMeshUploads.end(),
+        [this, destinationBuffer](const PendingMeshUpload& upload)
+        {
+            if (upload.destinationBuffer != destinationBuffer)
+            {
+                return false;
+            }
+
+            vkDestroyBuffer(
+                mLogicalDevice,
+                upload.stagingBuffer,
+                nullptr);
+
+            vkFreeMemory(
+                mLogicalDevice,
+                upload.stagingMemory,
+                nullptr);
+
+            return true;
+        });
+
+    mPendingMeshUploads.erase(it, mPendingMeshUploads.end());
 }
 
 VkDevice& VulkanRenderer::GetLogicalDevice()
@@ -1151,6 +1190,11 @@ void VulkanRenderer::RecreateSwapChain()
         glfwWaitEvents();
     }
     vkDeviceWaitIdle(mLogicalDevice);
+
+    for (std::size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
+    {
+        ReleaseCompletedMeshUploads(i);
+    }
 
     CleanupSwapChain();
 
@@ -1990,6 +2034,72 @@ void VulkanRenderer::ProcessDeferredDestruction()
     for (auto& o : ripe)
         if (o.type == DeferredType::Memory)
             vkFreeMemory(mLogicalDevice, o.memory, nullptr);
+}
+
+void VulkanRenderer::RecordPendingMeshUploads(VkCommandBuffer commandBuffer)
+{
+    if (mPendingMeshUploads.empty())
+    {
+        return;
+    }
+
+    for (const auto& upload : mPendingMeshUploads)
+    {
+        VkBufferCopy copyRegion{};
+        copyRegion.srcOffset = 0;
+        copyRegion.dstOffset = 0;
+        copyRegion.size = upload.size;
+
+        vkCmdCopyBuffer(
+            commandBuffer,
+            upload.stagingBuffer,
+            upload.destinationBuffer,
+            1,
+            &copyRegion);
+    }
+
+    RecordMeshUploadBarrier(commandBuffer);
+    mInFlightMeshUploads[mCurrentFrame].swap(mPendingMeshUploads);
+}
+
+void VulkanRenderer::RecordMeshUploadBarrier(VkCommandBuffer commandBuffer)
+{
+    VkMemoryBarrier memoryBarrier{};
+    memoryBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    memoryBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    memoryBarrier.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INDEX_READ_BIT;
+
+    vkCmdPipelineBarrier(
+        commandBuffer,
+        VK_PIPELINE_STAGE_TRANSFER_BIT,
+        VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
+        0,
+        1,
+        &memoryBarrier,
+        0,
+        nullptr,
+        0,
+        nullptr);
+}
+
+void VulkanRenderer::ReleaseCompletedMeshUploads(std::size_t frameIndex)
+{
+    auto& uploads = mInFlightMeshUploads[frameIndex];
+
+    for (const auto& upload : uploads)
+    {
+        vkDestroyBuffer(
+            mLogicalDevice,
+            upload.stagingBuffer,
+            nullptr);
+
+        vkFreeMemory(
+            mLogicalDevice,
+            upload.stagingMemory,
+            nullptr);
+    }
+
+    uploads.clear();
 }
 
 template<typename T>

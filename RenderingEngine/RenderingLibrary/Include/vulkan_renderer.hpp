@@ -11,6 +11,7 @@
 #include <vector>
 #include <unordered_map>
 #include <deque>
+#include <array>
 
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
@@ -146,6 +147,28 @@ public:
      * @param size      Size of data to copy in bytes.
      */
     void CopyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);
+
+    /**
+     * @brief Queues a mesh buffer upload for GPU execution.
+     *
+     * Ownership of the staging buffer and its memory is
+     * transferred to the renderer.
+     *
+     * The destination buffer remains owned by the mesh resource.
+     */
+    void QueueMeshBufferUpload(
+        VkBuffer stagingBuffer,
+        VkDeviceMemory stagingMemory,
+        VkBuffer destinationBuffer,
+        VkDeviceSize size);
+
+    /**
+     * @brief Cancels pending uploads targeting the specified buffer.
+     *
+     * Only uploads that have not yet been recorded are cancelled.
+     */
+    void CancelPendingMeshUpload(VkBuffer destinationBuffer);
+
     /** @brief Returns reference to the logical Vulkan device. */
     VkDevice& GetLogicalDevice();
     /**
@@ -315,6 +338,10 @@ private:
 
     void ProcessDeferredDestruction();
 
+    void RecordPendingMeshUploads(VkCommandBuffer commandBuffer);
+    void RecordMeshUploadBarrier(VkCommandBuffer commandBuffer);
+    void ReleaseCompletedMeshUploads(std::size_t frameIndex);
+
 private:
     IWindowSystem& mWindowSystem;
     size_t mCurrentFrame;
@@ -383,6 +410,19 @@ private:
     UploadProfile mUploadProfile;
 
     std::vector<UploadProfile> mUploadProfileSamples;
+
+    struct PendingMeshUpload
+    {
+        VkBuffer stagingBuffer = VK_NULL_HANDLE;
+        VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
+
+        VkBuffer destinationBuffer = VK_NULL_HANDLE;
+        VkDeviceSize size = 0;
+    };
+
+    std::vector<PendingMeshUpload> mPendingMeshUploads;
+    std::array<std::vector<PendingMeshUpload>, MAX_FRAMES_IN_FLIGHT> mInFlightMeshUploads;
+    bool mRecordingFrame = false;
 };
 
 } // namespace rendering_engine

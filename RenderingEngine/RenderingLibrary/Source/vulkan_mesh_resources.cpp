@@ -34,11 +34,8 @@ void VulkanMeshResources::CreateVertexBuffer(std::vector<Vertex2D> vertices)
     mRenderer->CreateBuffer(bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         mVertexBuffer, mVertexBufferMemory);
 
-    mRenderer->CopyBuffer(stagingBuffer, mVertexBuffer, bufferSize);
-
+    mRenderer->QueueMeshBufferUpload(stagingBuffer, stagingBufferMemory, mVertexBuffer, bufferSize);
     bIsOnGPU = true;
-    vkDestroyBuffer(logicalDevice, stagingBuffer, nullptr);
-    vkFreeMemory(logicalDevice, stagingBufferMemory, nullptr);
 }
 
 void VulkanMeshResources::CreateVertexBuffer(std::vector<VertexPositionColorTexture> vertices)
@@ -60,11 +57,8 @@ void VulkanMeshResources::CreateVertexBuffer(std::vector<VertexPositionColorText
     mRenderer->CreateBuffer(bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         mVertexBuffer, mVertexBufferMemory);
 
-    mRenderer->CopyBuffer(stagingBuffer, mVertexBuffer, bufferSize);
-
+    mRenderer->QueueMeshBufferUpload(stagingBuffer, stagingBufferMemory, mVertexBuffer, bufferSize);
     bIsOnGPU = true;
-    vkDestroyBuffer(logicalDevice, stagingBuffer, nullptr);
-    vkFreeMemory(logicalDevice, stagingBufferMemory, nullptr);
 }
 
 void VulkanMeshResources::CreateVertexBuffer(std::vector<VertexPositionColorTextureNormalTangent> vertices)
@@ -86,11 +80,8 @@ void VulkanMeshResources::CreateVertexBuffer(std::vector<VertexPositionColorText
     mRenderer->CreateBuffer(bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         mVertexBuffer, mVertexBufferMemory);
 
-    mRenderer->CopyBuffer(stagingBuffer, mVertexBuffer, bufferSize);
-
+    mRenderer->QueueMeshBufferUpload(stagingBuffer, stagingBufferMemory, mVertexBuffer, bufferSize);
     bIsOnGPU = true;
-    vkDestroyBuffer(logicalDevice, stagingBuffer, nullptr);
-    vkFreeMemory(logicalDevice, stagingBufferMemory, nullptr);
 }
 
 void VulkanMeshResources::CreateIndexBuffer(std::vector<uint32_t> indices)
@@ -111,10 +102,7 @@ void VulkanMeshResources::CreateIndexBuffer(std::vector<uint32_t> indices)
 
     mRenderer->CreateBuffer(bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, mIndexBuffer, mIndexBufferMemory);
 
-    mRenderer->CopyBuffer(stagingBuffer, mIndexBuffer, bufferSize);
-
-    vkDestroyBuffer(logicalDevice, stagingBuffer, nullptr);
-    vkFreeMemory(logicalDevice, stagingBufferMemory, nullptr);
+    mRenderer->QueueMeshBufferUpload(stagingBuffer, stagingBufferMemory, mIndexBuffer, bufferSize);
 }
 
 bool VulkanMeshResources::IsOnGPU() const
@@ -124,6 +112,9 @@ bool VulkanMeshResources::IsOnGPU() const
 
 void VulkanMeshResources::Shutdown()
 {
+    mRenderer->CancelPendingMeshUpload(mIndexBuffer);
+    mRenderer->CancelPendingMeshUpload(mVertexBuffer);
+
     DeferredItem indexBuffer;
     indexBuffer.type = DeferredType::Buffer;
     indexBuffer.buffer = mIndexBuffer;

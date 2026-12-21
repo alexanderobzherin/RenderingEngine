@@ -91,12 +91,12 @@ private:
     VulkanRenderer* mRenderer;
     bool bIsOnGPU;
 
-    VkBuffer mVertexBuffer;
-    VkDeviceMemory mVertexBufferMemory;
+    VkBuffer mVertexBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory mVertexBufferMemory = VK_NULL_HANDLE;
     size_t mVertexBufferSize;
 
-    VkBuffer mIndexBuffer;
-    VkDeviceMemory mIndexBufferMemory;
+    VkBuffer mIndexBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory mIndexBufferMemory = VK_NULL_HANDLE;
     size_t mIndexBufferSize;
 };
 
