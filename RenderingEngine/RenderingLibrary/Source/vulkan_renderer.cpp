@@ -14,6 +14,7 @@
 #include <set>
 #include <algorithm>
 #include <array>
+#include <chrono>
 
 namespace rendering_engine
 {
@@ -44,6 +45,8 @@ VulkanRenderer::VulkanRenderer(IWindowSystem& windowSystem)
 
 void VulkanRenderer::InitializeRenderer()
 {
+    mUploadProfileSamples.reserve(2048);
+
     CreateInstance();
     SetupDebugMessenger();
     CreateSurface();
@@ -148,6 +151,20 @@ void VulkanRenderer::DrawFrame()
 
 bool VulkanRenderer::BeginFrame()
 {
+    if (mFrameSerial > 0 &&
+        (mUploadProfile.bufferCreations > 0 ||
+            mUploadProfile.queueSubmissions > 0))
+    {
+        if (mUploadProfileSamples.size() < 2048)
+        {
+            mUploadProfile.frameNumber = mFrameSerial + 1;
+
+            mUploadProfileSamples.push_back(mUploadProfile);
+        }
+    }
+
+    mUploadProfile = UploadProfile{};
+
     vkWaitForFences(mLogicalDevice, 1, &mInFlightFences[mCurrentFrame], VK_TRUE, UINT64_MAX);
 
     VkResult result = vkAcquireNextImageKHR(mLogicalDevice, mSwapChain, UINT64_MAX, mImageAvailableSemaphores[mCurrentFrame], VK_NULL_HANDLE, &mImageIndex);
@@ -284,6 +301,35 @@ void VulkanRenderer::WaitIdle()
 
 void VulkanRenderer::ShutdownRenderer()
 {
+    LOG_INFO("===== Vulkan Upload Profiling =====");
+
+    for (const auto& sample : mUploadProfileSamples)
+    {
+        LOG_INFO(
+            "Frame: " +
+            std::to_string(sample.frameNumber) +
+
+            " | Buffers: " +
+            std::to_string(sample.bufferCreations) +
+
+            " | Copies: " +
+            std::to_string(sample.bufferCopies) +
+
+            " | Submissions: " +
+            std::to_string(sample.queueSubmissions) +
+
+            " | Creation: " +
+            std::to_string(sample.bufferCreationMs) + " ms" +
+
+            " | Submit: " +
+            std::to_string(sample.queueSubmitMs) + " ms" +
+
+            " | Wait: " +
+            std::to_string(sample.queueWaitMs) + " ms");
+    }
+
+    LOG_INFO("===== End Vulkan Upload Profiling =====");
+
     LOG_INFO("Shutting down Vulkan renderer...");
     vkDeviceWaitIdle(mLogicalDevice);
 
@@ -350,6 +396,8 @@ IRenderResources* VulkanRenderer::ProvideRenderResources() const
 
 void VulkanRenderer::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer& buffer, VkDeviceMemory& bufferMemory)
 {
+    const auto start = std::chrono::steady_clock::now();
+
     VkBufferCreateInfo bufferInfo{};
     bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
     bufferInfo.size = size;
@@ -378,10 +426,20 @@ void VulkanRenderer::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, V
     }
 
     vkBindBufferMemory(mLogicalDevice, buffer, bufferMemory, 0);
+
+    const auto end = std::chrono::steady_clock::now();
+
+    ++mUploadProfile.bufferCreations;
+
+    mUploadProfile.bufferCreationMs +=
+        std::chrono::duration<double, std::milli>(
+            end - start).count();
 }
 
 void VulkanRenderer::CopyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size)
 {
+    ++mUploadProfile.bufferCopies;
+
     auto commandBuffer = BeginSingleTimeCommand();
 
     VkBufferCopy copyRegion{};
@@ -1887,8 +1945,24 @@ void VulkanRenderer::EndSingleTimeCommand(VkCommandBuffer commandBuffer)
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &commandBuffer;
 
+    const auto submitStart = std::chrono::steady_clock::now();
+
     vkQueueSubmit(mGraphicsQueue, 1, &submitInfo, VK_NULL_HANDLE);
+
+    const auto submitEnd = std::chrono::steady_clock::now();
+
     vkQueueWaitIdle(mGraphicsQueue);
+
+    const auto waitEnd = std::chrono::steady_clock::now();
+    ++mUploadProfile.queueSubmissions;
+
+    mUploadProfile.queueSubmitMs +=
+        std::chrono::duration<double, std::milli>(
+            submitEnd - submitStart).count();
+
+    mUploadProfile.queueWaitMs +=
+        std::chrono::duration<double, std::milli>(
+            waitEnd - submitEnd).count();
 
     vkFreeCommandBuffers(mLogicalDevice, mCommandPool, 1, &commandBuffer);
 }

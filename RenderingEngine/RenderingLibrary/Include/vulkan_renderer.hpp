@@ -366,6 +366,23 @@ private:
     std::deque<DeferredItem> mDeferredQueue;
 
     glm::vec3 mDefaultColor = {0.0f, 0.0f, 0.0f};
+
+    struct UploadProfile
+    {
+        std::uint64_t frameNumber = 0;
+
+        std::size_t bufferCreations = 0;
+        std::size_t bufferCopies = 0;
+        std::size_t queueSubmissions = 0;
+
+        double bufferCreationMs = 0.0;
+        double queueSubmitMs = 0.0;
+        double queueWaitMs = 0.0;
+    };
+
+    UploadProfile mUploadProfile;
+
+    std::vector<UploadProfile> mUploadProfileSamples;
 };
 
-} // rendering_engine
+} // namespace rendering_engine

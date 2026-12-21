@@ -86,17 +86,13 @@ void MeshDataGpu::UploadToGPU()
 
 void MeshDataGpu::ReleaseFromGPU()
 {
-	if (!mRenderer)
-	{
-		return;
-	}
-	if (!mGpuHandle)
+	if (!mRenderer || !mGpuHandle)
 	{
 		return;
 	}
 
 	mGpuHandle->Shutdown();
-	mGpuHandle.release();
+	mGpuHandle.reset();
 	mGpuHandle = nullptr;
 }
 
