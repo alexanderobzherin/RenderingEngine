@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "rendering_engine_export.hpp"
 #include "actor_2d.hpp"
 
 namespace rendering_engine

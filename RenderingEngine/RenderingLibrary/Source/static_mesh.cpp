@@ -41,4 +41,36 @@ void StaticMesh::Draw(const Camera& camera)
 	}
 }
 
+void StaticMesh::SetMaterialParameter(uint32_t slot, std::string name, float value)
+{
+    if (slot >= mRenderBatches.size())
+        return;
+
+    mRenderBatches[slot].materialParameters.SetMaterialFloat(name, value);
+}
+
+void StaticMesh::SetMaterialParameter(uint32_t slot, std::string name, glm::vec2 value)
+{
+    if (slot >= mRenderBatches.size())
+        return;
+
+    mRenderBatches[slot].materialParameters.SetMaterialVec2(name, value);
+}
+
+void StaticMesh::SetMaterialParameter(uint32_t slot, std::string name, glm::vec3 value)
+{
+    if (slot >= mRenderBatches.size())
+        return;
+
+    mRenderBatches[slot].materialParameters.SetMaterialVec3(name, value);
+}
+
+void StaticMesh::SetMaterialParameter(uint32_t slot, std::string name, glm::vec4 value)
+{
+    if (slot >= mRenderBatches.size())
+        return;
+
+    mRenderBatches[slot].materialParameters.SetMaterialVec4(name, value);
+}
+
 } // namespace rendering_engine

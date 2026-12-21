@@ -29,19 +29,19 @@ namespace rendering_engine
 {
 	
 template <>
-StaticMesh* Scene::Spawn<StaticMesh, StaticMeshParams>(StaticMeshParams param);
+inline StaticMesh* Scene::Spawn<StaticMesh, StaticMeshParams>(StaticMeshParams param);
 
 template <>
-Sprite2D* Scene::Spawn<Sprite2D, std::string>(std::string textureName);
+inline Sprite2D* Scene::Spawn<Sprite2D, std::string>(std::string textureName);
 
 template <>
-TextBlock2D* Scene::Spawn<TextBlock2D, TextBlock2D::Properties>(TextBlock2D::Properties prop);
+inline TextBlock2D* Scene::Spawn<TextBlock2D, TextBlock2D::Properties>(TextBlock2D::Properties prop);
 
 template <>
-Quad2D* Scene::Spawn<Quad2D, std::string>(std::string materialName);
+inline Quad2D* Scene::Spawn<Quad2D, std::string>(std::string materialName);
 
 template <>
-StaticMesh* Scene::Spawn<StaticMesh, StaticMeshParams>(StaticMeshParams param)
+inline StaticMesh* Scene::Spawn<StaticMesh, StaticMeshParams>(StaticMeshParams param)
 {
 	mDrawables3D.push_back(new StaticMesh(mSceneManager.GetRenderResourceContext(), *this, param));
 	StaticMesh* staticMesh = static_cast<StaticMesh*>(mDrawables3D.back());
@@ -50,7 +50,7 @@ StaticMesh* Scene::Spawn<StaticMesh, StaticMeshParams>(StaticMeshParams param)
 }
 
 template <>
-Sprite2D* Scene::Spawn<Sprite2D, std::string>(std::string textureName)
+inline Sprite2D* Scene::Spawn<Sprite2D, std::string>(std::string textureName)
 {
 	mDrawables2D.push_back(new Sprite2D(mSceneManager.GetRenderResourceContext(), *this, textureName));
 	Sprite2D* sprite2D = static_cast<Sprite2D*>(mDrawables2D.back());
@@ -58,7 +58,7 @@ Sprite2D* Scene::Spawn<Sprite2D, std::string>(std::string textureName)
 	return sprite2D;
 }
 template <>
-TextBlock2D* Scene::Spawn<TextBlock2D, TextBlock2D::Properties>(TextBlock2D::Properties prop)
+inline TextBlock2D* Scene::Spawn<TextBlock2D, TextBlock2D::Properties>(TextBlock2D::Properties prop)
 {
 	mDrawables2D.push_back(new TextBlock2D(*this, mSceneManager.GetTextRenderer(), prop));
 	TextBlock2D* textBlock = static_cast<TextBlock2D*>(mDrawables2D.back());
@@ -66,7 +66,7 @@ TextBlock2D* Scene::Spawn<TextBlock2D, TextBlock2D::Properties>(TextBlock2D::Pro
 }
 
 template <>
-Rectangle2D* Scene::Spawn<Rectangle2D, Rectangle2D::Properties>(Rectangle2D::Properties prop)
+inline Rectangle2D* Scene::Spawn<Rectangle2D, Rectangle2D::Properties>(Rectangle2D::Properties prop)
 {
 	mDrawables2D.push_back(new Rectangle2D(mSceneManager.GetRenderResourceContext(), *this, prop));
 	Rectangle2D* rectangle2D = static_cast<Rectangle2D*>(mDrawables2D.back());
@@ -75,7 +75,7 @@ Rectangle2D* Scene::Spawn<Rectangle2D, Rectangle2D::Properties>(Rectangle2D::Pro
 }
 
 template <>
-Quad2D* Scene::Spawn<Quad2D, std::string>(std::string materialName)
+inline Quad2D* Scene::Spawn<Quad2D, std::string>(std::string materialName)
 {
 	mDrawables2D.push_back(new Quad2D(materialName, mSceneManager.GetRenderResourceContext(), *this));
 	Quad2D* quad2D = static_cast<Quad2D*>(mDrawables2D.back());

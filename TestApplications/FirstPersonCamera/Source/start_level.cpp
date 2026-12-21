@@ -7,6 +7,7 @@
 #include "quad_2d.hpp"
 #include "camera_controller.hpp"
 #include "input_controller.hpp"
+#include "gizmo.hpp"
 
 using namespace rendering_engine;
 
@@ -29,10 +30,7 @@ void StartLevel::Initialize()
 	mCameraController->SetMovementRate(5.0f);
 	mCameraController->SetRotationRate(90.0f);
 
-	StaticMeshParams param1;
-	param1.meshName = "cube";
-	param1.materials = { { 0U, "BasicTexture3D" } };
-	mTestCube = Spawn<StaticMesh>(param1);
+    mGizmo = SpawnActor<Gizmo>();
 }
 void StartLevel::Update(float deltaTime)
 {

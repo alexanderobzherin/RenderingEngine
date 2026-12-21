@@ -96,9 +96,29 @@ void MaterialCache::CreateBuildInMaterials()
 	LOG_DEBUG("Creating material: Rectangle2D");
 	rectangle2DMat->InitializeRenderResources();
 
+	// FlatColor3D material
+	MaterialSettings setFlatColor3D;
+	setFlatColor3D.materialName = "FlatColor3D";
+	setFlatColor3D.materialDomain = MaterialDomain::Surface3D;
+	setFlatColor3D.shadingModel = ShadingModel::Unlit;
+	setFlatColor3D.blendMode = BlendMode::Opaque;
+	setFlatColor3D.parameterLayout = FlatColor3DLayout;
+
+	AddMaterial(setFlatColor3D);
+
+	Material* flatColor3DMat = GetMaterial(setFlatColor3D.materialName);
+
+	if (flatColor3DMat)
+	{
+		flatColor3DMat->SetVec4("Color", glm::vec4(1.0f));
+
+		LOG_DEBUG("Creating material: FlatColor3D");
+
+		flatColor3DMat->InitializeRenderResources();
+	}
+
 	auto end = std::chrono::steady_clock::now();
-	float totalMs =
-		std::chrono::duration<float, std::milli>(end - start).count();
+	float totalMs =	std::chrono::duration<float, std::milli>(end - start).count();
 
 	LOG_INFO("Built-in materials created in " +
 		std::to_string(totalMs) + " ms.");

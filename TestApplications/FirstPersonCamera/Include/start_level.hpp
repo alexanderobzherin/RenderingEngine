@@ -16,6 +16,7 @@ namespace rendering_engine
 class SceneManager;
 class StaticMesh;
 class CameraController;
+class Gizmo;
 }
 
 namespace application
@@ -33,6 +34,7 @@ public:
 	void ProcessCameraInput(float deltaTime);
 private:
 	StaticMesh* mTestCube;
+	Gizmo* mGizmo;
 
 	std::unique_ptr<CameraController> mCameraController;
 

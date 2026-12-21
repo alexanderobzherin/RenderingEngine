@@ -57,6 +57,15 @@ public:
 	 */
 	void Draw(const Camera& camera) override;
 
+	// Slot number, Parameter Name, Parameter Value
+	void SetMaterialParameter(uint32_t slot, std::string name, float value);
+	// Slot number, Parameter Name, Parameter Value
+	void SetMaterialParameter(uint32_t slot, std::string name, glm::vec2 value);
+	// Slot number, Parameter Name, Parameter Value
+	void SetMaterialParameter(uint32_t slot, std::string name, glm::vec3 value);
+	// Slot number, Parameter Name, Parameter Value
+	void SetMaterialParameter(uint32_t slot, std::string name, glm::vec4 value);
+
 	StaticMesh(const StaticMesh& rhs) = delete;
 	StaticMesh& operator=(const StaticMesh& rhs) = delete;
 

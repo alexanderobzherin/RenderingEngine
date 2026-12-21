@@ -96,6 +96,7 @@ set(HEADER_FILES
 	${PROJECT_SOURCE_DIR}/Include/logger.hpp
 
 	${PROJECT_SOURCE_DIR}/Include/stats_overlay.hpp
+	${PROJECT_SOURCE_DIR}/Include/gizmo.hpp
 
 	${PROJECT_SOURCE_DIR}/Include/color_space.hpp
 
@@ -189,6 +190,7 @@ set(SRC_FILES
 	${PROJECT_SOURCE_DIR}/Source/logger.cpp
 
 	${PROJECT_SOURCE_DIR}/Source/stats_overlay.cpp
+	${PROJECT_SOURCE_DIR}/Source/gizmo.cpp
 
 	${PROJECT_SOURCE_DIR}/Source/color_space.cpp
 

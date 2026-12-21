@@ -220,6 +220,11 @@ set(rectangle2D_vert_spv "${PATH_TO_COMPILED_SHADER_PATH}/Rectangle2D/Rectangle2
 set(rectangle2D_frag_source "${PATH_TO_SOURCE_SHADER}/Rectangle2D/Rectangle2D.frag")
 set(rectangle2D_frag_spv "${PATH_TO_COMPILED_SHADER_PATH}/Rectangle2D/Rectangle2D_frag.spv")
 
+set(flat_color_3d_vert_source "${PATH_TO_SOURCE_SHADER}/FlatColor3D/FlatColor3D.vert")
+set(flat_color_3d_vert_spv "${PATH_TO_COMPILED_SHADER_PATH}/FlatColor3D/FlatColor3D_vert.spv")
+set(flat_color_3d_frag_source "${PATH_TO_SOURCE_SHADER}/FlatColor3D/FlatColor3D.frag")
+set(flat_color_3d_frag_spv "${PATH_TO_COMPILED_SHADER_PATH}/FlatColor3D/FlatColor3D_frag.spv")
+
 if(WIN32)
 add_custom_command(
 	TARGET DrawTextBlocks  
@@ -267,6 +272,9 @@ add_custom_command(
 
 	COMMAND cmd /c ${SHADER_COMPILER} ${rectangle2D_vert_source} -o ${rectangle2D_vert_spv}
 	COMMAND cmd /c ${SHADER_COMPILER} ${rectangle2D_frag_source} -o ${rectangle2D_frag_spv}
+
+	COMMAND cmd /c ${SHADER_COMPILER} ${flat_color_3d_vert_source} -o ${flat_color_3d_vert_spv}
+	COMMAND cmd /c ${SHADER_COMPILER} ${flat_color_3d_frag_source} -o ${flat_color_3d_frag_spv}
 
 	# Compile custom user shader from json files via calling MaterialCompiler
 	# TO DO

@@ -1,0 +1,33 @@
+// This file is part of the Rendering Engine project.
+// Author: Alexander Obzherin <alexanderobzherin@gmail.com>
+// Copyright (c) 2026 Alexander Obzherin
+// Distributed under the terms of the zlib License. See LICENSE.md for details.
+
+#pragma once
+
+#include "rendering_engine_export.hpp"
+#include "actor.hpp"
+
+namespace rendering_engine
+{
+class StaticMesh;
+
+class RE_API Gizmo : public Actor
+{
+public:
+	Gizmo(Scene& scene);
+
+	void Initialize() override;
+	void Update(float deltaTime) override;
+
+private:
+	StaticMesh* mOrigin;
+	StaticMesh* mArrowBodyX;
+	StaticMesh* mArrowHeadX;
+	StaticMesh* mArrowBodyY;
+	StaticMesh* mArrowHeadY;
+	StaticMesh* mArrowBodyZ;
+	StaticMesh* mArrowHeadZ;
+};
+
+} // namespace rendering_engine
