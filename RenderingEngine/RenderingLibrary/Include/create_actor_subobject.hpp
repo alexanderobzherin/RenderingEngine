@@ -6,7 +6,7 @@
 #pragma once
 
 #include "actor.hpp"
-#include "scene.hpp"
+#include "spawn_drawables.hpp"
 
 #include "static_mesh.hpp"
 

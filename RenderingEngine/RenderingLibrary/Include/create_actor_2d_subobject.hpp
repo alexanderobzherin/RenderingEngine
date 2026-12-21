@@ -6,7 +6,7 @@
 #pragma once
 
 #include "actor_2d.hpp"
-#include "scene.hpp"
+#include "spawn_drawables.hpp"
 
 #include "rectangle_2d.hpp"
 #include "text_block_2d.hpp"

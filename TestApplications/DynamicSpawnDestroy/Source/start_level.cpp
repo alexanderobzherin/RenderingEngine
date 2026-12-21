@@ -34,7 +34,7 @@ void StartLevel::Initialize()
 
 	auto SpawnCube = [&]() {
 		StaticMeshParams param1;
-		param1.meshName = "cube";
+		param1.meshName = "Cube";
 		param1.materials = { { 0U, "BasicTexture3D" } };
 		StaticMesh* cube = Spawn<StaticMesh>(param1);
 		

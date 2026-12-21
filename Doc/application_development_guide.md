@@ -35,7 +35,7 @@ void MyActor::Initialize()
     bUpdateOnTick = true;
 
     StaticMeshParams cubeMeshParams;
-    cubeMeshParams.meshName = "cube";
+    cubeMeshParams.meshName = "Cube";
     cubeMeshParams.materials = { { 0U, "BasicTexture3D" } };
 
     // Create mesh subobject

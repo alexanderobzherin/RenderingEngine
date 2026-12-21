@@ -24,7 +24,7 @@ void StartLevel::Initialize()
 	Scene::Initialize();
 
 	StaticMeshParams param1;
-	param1.meshName = "cube";
+	param1.meshName = "Cube";
 	param1.materials = { { 0U, "BasicTexture3D" } };
 	mTestCube = Spawn<StaticMesh>(param1);
 
