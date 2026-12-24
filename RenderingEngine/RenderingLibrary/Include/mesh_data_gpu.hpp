@@ -166,6 +166,8 @@ public:
 	 */
 	const std::vector<uint32_t>& GetIndices() const { return mIndices; }
 
+	VertexLayout GetVertexLayout() const;
+
 protected:
 	/**
 	 * @brief Load a model from file and extract mesh data to RAM.

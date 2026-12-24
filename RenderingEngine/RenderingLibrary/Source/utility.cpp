@@ -168,6 +168,56 @@ MaterialSettings Utility::ReadMaterialSettings(const std::string& filename)
 			throw std::runtime_error(
 				"Unknown material domain: " + domain);
 
+
+		// Vertex layout
+		const auto vertexLayout = materialData.value("vertexLayout", std::string("Default"));
+
+		if (vertexLayout == "Default")
+		{
+			settings.vertexLayout = VertexLayout::Default;
+		}
+		else if (vertexLayout == "Position2DColorTexture")
+		{
+			settings.vertexLayout = VertexLayout::Position2DColorTexture;
+		}
+		else if (vertexLayout == "Position3DColorTexture")
+		{
+			settings.vertexLayout = VertexLayout::Position3DColorTexture;
+		}
+		else if (
+			vertexLayout == "Position3DColorTextureNormalTangent")
+		{
+			settings.vertexLayout = VertexLayout::Position3DColorTextureNormalTangent;
+		}
+		else
+		{
+			throw std::runtime_error("Unknown vertex layout: " + vertexLayout);
+		}
+
+		// Cull mode
+		const auto cullMode = materialData.value("cullMode", std::string("Default"));
+
+		if (cullMode == "Default")
+		{
+			settings.cullMode = CullMode::Default;
+		}
+		else if (cullMode == "Disabled")
+		{
+			settings.cullMode = CullMode::Disabled;
+		}
+		else if (cullMode == "Front")
+		{
+			settings.cullMode = CullMode::Front;
+		}
+		else if (cullMode == "Back")
+		{
+			settings.cullMode = CullMode::Back;
+		}
+		else
+		{
+			throw std::runtime_error("Unknown culling mode: " + cullMode);
+		}
+
 		// Shading model
 		const auto shadingModel = materialData.at("shadingModel").get<std::string>();
 
@@ -203,8 +253,7 @@ MaterialSettings Utility::ReadMaterialSettings(const std::string& filename)
 		std::size_t offset = 0;
 		std::unordered_set<std::string> parameterNames;
 
-		using ParameterType =
-			MaterialParameterLayoutEntry::Type;
+		using ParameterType = MaterialParameterLayoutEntry::Type;
 
 		for (const auto& parameter : parameters)
 		{

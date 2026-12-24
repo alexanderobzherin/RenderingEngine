@@ -113,6 +113,8 @@ public:
      */
     void AddTexture(const std::string& textureName);
 
+    VertexLayout GetVertexLayout() const;
+
 private:
     size_t std140_align(MaterialParameterLayoutEntry::Type type);
     size_t std140_size(MaterialParameterLayoutEntry::Type type);

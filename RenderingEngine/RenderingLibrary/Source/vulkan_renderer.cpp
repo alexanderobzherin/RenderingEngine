@@ -1572,6 +1572,10 @@ std::vector<VkCommandBuffer> VulkanRenderer::GetComandBuffers()
 
 std::pair<VkPipelineLayout, VkPipeline> VulkanRenderer::CreateGraphicsPipeline(Material* material, VkDescriptorSetLayout& descriptorSetLayout, std::vector<char>& spvVertShaderCode, std::vector<char>& spvFragShaderCode)
 {
+    const auto materialSettings = material->GetMaterialSettings();
+    const auto vertexLayout = materialSettings.ResolveVertexLayout();
+    const auto cullMode = materialSettings.ResolveCullMode();
+
     VkPipelineLayout pipelineLayout;
     VkPipeline pipeline;
 
@@ -1595,24 +1599,27 @@ std::pair<VkPipelineLayout, VkPipeline> VulkanRenderer::CreateGraphicsPipeline(M
 
     VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
     vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-
-    VkVertexInputBindingDescription bindingDescription;
+    VkVertexInputBindingDescription bindingDescription{};
     std::vector<VkVertexInputAttributeDescription> attributeDescriptions{};
-
-    if (material->GetMaterialSettings().materialDomain == MaterialDomain::Sprite2D)
+    switch (vertexLayout)
     {
-        bindingDescription = GetBindingDescription<Vertex2D>();
-        attributeDescriptions = GetAttributeDescriptions<Vertex2D>();
+        case VertexLayout::Position2DColorTexture:
+            bindingDescription = GetBindingDescription<Vertex2D>();
+            attributeDescriptions = GetAttributeDescriptions<Vertex2D>();
+            break;
+        case VertexLayout::Position3DColorTexture:
+            bindingDescription = GetBindingDescription<VertexPositionColorTexture>();
+            attributeDescriptions = GetAttributeDescriptions<VertexPositionColorTexture>();
+            break;
+        case VertexLayout::Position3DColorTextureNormalTangent:
+            bindingDescription = GetBindingDescription<VertexPositionColorTextureNormalTangent>();
+            attributeDescriptions = GetAttributeDescriptions<VertexPositionColorTextureNormalTangent>();
+            break;
+        default:
+            throw std::runtime_error("Unsupported vertex layout.");
     }
-    if (material->GetMaterialSettings().materialDomain == MaterialDomain::Surface3D)
-    {
-        bindingDescription = GetBindingDescription<VertexPositionColorTextureNormalTangent>();
-        attributeDescriptions = GetAttributeDescriptions<VertexPositionColorTextureNormalTangent>();
-    }
-
     vertexInputInfo.vertexBindingDescriptionCount = 1;
     vertexInputInfo.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size());
-
     vertexInputInfo.pVertexBindingDescriptions = &bindingDescription;
     vertexInputInfo.pVertexAttributeDescriptions = attributeDescriptions.data();
 
@@ -1646,13 +1653,19 @@ std::pair<VkPipelineLayout, VkPipeline> VulkanRenderer::CreateGraphicsPipeline(M
     rasterizer.rasterizerDiscardEnable = VK_FALSE;
     rasterizer.polygonMode = VK_POLYGON_MODE_FILL;
     rasterizer.lineWidth = 1.0f;
-    if (material->GetMaterialSettings().materialDomain == MaterialDomain::Sprite2D)
+    switch (cullMode)
     {
-        rasterizer.cullMode = VK_CULL_MODE_NONE;
-    }
-    else
-    {
-        rasterizer.cullMode = VK_CULL_MODE_BACK_BIT;
+        case CullMode::Disabled:
+            rasterizer.cullMode = VK_CULL_MODE_NONE;
+            break;
+        case CullMode::Front:
+            rasterizer.cullMode = VK_CULL_MODE_FRONT_BIT;
+            break;
+        case CullMode::Back:
+            rasterizer.cullMode = VK_CULL_MODE_BACK_BIT;
+            break;
+        default:
+            throw std::runtime_error("Unsupported culling mode.");
     }
     rasterizer.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
     rasterizer.depthBiasEnable = VK_FALSE;
@@ -1703,7 +1716,7 @@ std::pair<VkPipelineLayout, VkPipeline> VulkanRenderer::CreateGraphicsPipeline(M
 
     VkPipelineDepthStencilStateCreateInfo depthStencil{};
     depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-    if (material->GetMaterialSettings().materialDomain == MaterialDomain::Sprite2D)
+    if (materialSettings.materialDomain == MaterialDomain::Sprite2D)
     {
         depthStencil.depthTestEnable = VK_FALSE;
         depthStencil.depthWriteEnable = VK_FALSE;
@@ -1711,7 +1724,7 @@ std::pair<VkPipelineLayout, VkPipeline> VulkanRenderer::CreateGraphicsPipeline(M
     else
     {
         depthStencil.depthTestEnable = VK_TRUE;
-        depthStencil.depthWriteEnable = (material->GetMaterialSettings().blendMode == BlendMode::Opaque) ? VK_TRUE : VK_FALSE;
+        depthStencil.depthWriteEnable = (materialSettings.blendMode == BlendMode::Opaque) ? VK_TRUE : VK_FALSE;
     }
     depthStencil.depthCompareOp = VK_COMPARE_OP_LESS;
     depthStencil.depthBoundsTestEnable = VK_FALSE;

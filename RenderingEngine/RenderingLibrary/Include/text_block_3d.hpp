@@ -1,0 +1,75 @@
+// This file is part of the Rendering Engine project.
+// Author: Alexander Obzherin <alexanderobzherin@gmail.com>
+// Copyright (c) 2026 Alexander Obzherin
+// Distributed under the terms of the zlib License. See LICENSE.md for details.
+#pragma once
+
+#include "drawable_3d.hpp"
+#include "rendering_engine_export.hpp"
+#include "vertex_declarations.hpp"
+#include "text_block_types.hpp"
+
+namespace rendering_engine
+{
+
+class Scene;
+class TextRenderer;
+class FontResources;
+class TextBlockProcessor;
+
+class RE_API TextBlock3D : public Drawable3D
+{
+public:
+	using Properties = TextBlockProperties;
+
+public:
+	TextBlock3D(Scene& scene, std::shared_ptr<TextRenderer> textRenderer, Properties properties = Properties());
+
+	~TextBlock3D() override;
+
+	/**
+	 * @copydoc Drawable3D::Initialize
+	 */
+	void Initialize() override;
+
+	/**
+	 * @copydoc Drawable3D::Update
+	 */
+	void Update(float deltaTime) override;
+
+	/**
+	 * @copydoc Drawable3D::Draw
+	 */
+	void Draw(const Camera& camera) override;
+
+	/**
+	 * @brief Sets the displayed text.
+	 * @param text UTF-8 encoded text string.
+	 */
+	virtual void SetText(std::string text);
+	/**
+	 * @brief Sets the text color.
+	 * @param color RGBA color.
+	 */
+	void SetTextColor(glm::vec4 color);
+	/**
+	 * @brief Sets the outline color.
+	 * @param color RGBA color.
+	 */
+	void SetOutlineColor(glm::vec4 color);
+
+protected:
+	/**
+	 * @brief Sets outline thickness for all render batches.
+	 * @param thicknessPx Thickness in pixels.
+	 */
+	void SetOutlineThickness(float thicknessPx);
+
+protected:
+	const std::shared_ptr<TextRenderer> mTextRenderer;
+	glm::vec4 mColor;
+	std::unique_ptr<TextBlockProcessor> mProcessor;
+};
+
+
+} // namespace rendering_engine

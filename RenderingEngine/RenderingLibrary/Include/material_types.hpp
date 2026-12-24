@@ -5,6 +5,9 @@
 
 #pragma once
 
+#include "vertex_declarations.hpp"
+#include <stdexcept>
+
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -48,6 +51,18 @@ enum class ShadingModel
 };
 
 /**
+ * @brief Specifies which polygon faces are discarded
+ * during rasterization.
+ */
+enum class CullMode
+{
+	Default,
+	Disabled,
+	Front,
+	Back
+};
+
+/**
  * @brief Describes the layout of a single packed parameter inside a uniform buffer.
  */
 struct MaterialParameterLayoutEntry
@@ -71,7 +86,53 @@ struct MaterialSettings
     ShadingModel shadingModel;
 
     std::vector<MaterialParameterLayoutEntry> parameterLayout;
+
+	VertexLayout vertexLayout = VertexLayout::Default;
+	CullMode cullMode = CullMode::Default;
+
+	VertexLayout ResolveVertexLayout() const;
+	CullMode ResolveCullMode() const;
 };
+
+inline VertexLayout MaterialSettings::ResolveVertexLayout() const
+{
+	if (vertexLayout != VertexLayout::Default)
+	{
+		return vertexLayout;
+	}
+
+	switch (materialDomain)
+	{
+	case MaterialDomain::Sprite2D:
+		return VertexLayout::Position2DColorTexture;
+
+	case MaterialDomain::Surface3D:
+		return VertexLayout::Position3DColorTextureNormalTangent;
+
+	default:
+		throw std::runtime_error("Cannot resolve vertex layout for material domain.");
+	}
+}
+
+inline CullMode MaterialSettings::ResolveCullMode() const
+{
+	if (cullMode != CullMode::Default)
+	{
+		return cullMode;
+	}
+
+	switch (materialDomain)
+	{
+	case MaterialDomain::Sprite2D:
+		return CullMode::Disabled;
+
+	case MaterialDomain::Surface3D:
+		return CullMode::Back;
+
+	default:
+		throw std::runtime_error("Cannot resolve culling mode for material domain.");
+	}
+}
 
 /**
  * @brief Contains the raw buffer data and layout metadata of packed material parameters.

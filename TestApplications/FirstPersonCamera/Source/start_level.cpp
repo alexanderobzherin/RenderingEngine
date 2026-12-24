@@ -31,6 +31,18 @@ void StartLevel::Initialize()
 	mCameraController->SetRotationRate(90.0f);
 
     mGizmo = SpawnActor<Gizmo>();
+
+    TextBlock3D::Properties tbProp;
+    tbProp.fontSize = 100;
+    tbProp.outlineThicknessPx = 1.0f;
+
+    const std::string textEng = "Text Block 3D";
+    TextBlock3D* textBlock3D = Spawn<TextBlock3D>(tbProp);
+    textBlock3D->SetText(textEng);
+    textBlock3D->SetTextColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+    textBlock3D->SetPosition(glm::vec3(-3.0f, 1.5f, 2.0f));
+    textBlock3D->SetScale(glm::vec3(0.003f));
+    textBlock3D->SetRotation(glm::vec3(0.0f, 90.0f, -90.0f));
 }
 void StartLevel::Update(float deltaTime)
 {

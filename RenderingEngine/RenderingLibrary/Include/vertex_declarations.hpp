@@ -38,6 +38,20 @@ struct Transformations2D
 };
 
 /**
+ * @brief Specifies the vertex attributes used by a geometry buffer.
+ *
+ * Default delegates vertex layout selection to the rendering
+ * conventions of the material domain.
+ */
+enum class VertexLayout
+{
+    Default,
+    Position2DColorTexture,
+    Position3DColorTexture,
+    Position3DColorTextureNormalTangent
+};
+
+/**
  * @brief Vertex format for 2D UI/Overlay elements.
  *
  * Used for sprites, UI widgets, etc.

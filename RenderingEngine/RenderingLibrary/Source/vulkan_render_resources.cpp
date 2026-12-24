@@ -27,6 +27,11 @@ VulkanRenderResources::~VulkanRenderResources()
 
 void VulkanRenderResources::Initialize(Material* material, MeshDataGpu* meshData, TextureCache* textureCache)
 {
+    if (material->GetVertexLayout() != meshData->GetVertexLayout())
+    {
+        throw std::runtime_error("Material and mesh vertex layouts are incompatible.");
+    }
+
     mMaterial = material;
     mMeshData = meshData;
     mTextureCache = textureCache;

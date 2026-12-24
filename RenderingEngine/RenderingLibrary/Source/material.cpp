@@ -114,6 +114,11 @@ void Material::AddTexture(const std::string& textureName)
     mTextures.push_back(textureName);
 }
 
+VertexLayout Material::GetVertexLayout() const
+{
+    return mMaterialSettings.ResolveVertexLayout();
+}
+
 size_t Material::std140_align(MaterialParameterLayoutEntry::Type type)
 {
     switch (type) 

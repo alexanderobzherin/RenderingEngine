@@ -3,6 +3,8 @@
 #include "i_renderer.hpp"
 #include "i_mesh_render_resources.hpp"
 
+#include <stdexcept>
+
 namespace rendering_engine
 {
 MeshDataGpu::MeshDataGpu(IRenderer* renderer)
@@ -106,6 +108,22 @@ bool MeshDataGpu::IsOnGPU() const
 	}
 
 	return result;
+}
+
+VertexLayout MeshDataGpu::GetVertexLayout() const
+{
+	switch (mMeshType)
+	{
+		case MeshType::Sprite2D:
+			return VertexLayout::Position2DColorTexture;
+		case MeshType::Billboard:
+			return VertexLayout::Position3DColorTexture;
+		case MeshType::Surface:
+			return
+				VertexLayout::Position3DColorTextureNormalTangent;
+		default:
+			throw std::runtime_error("Cannot determine mesh vertex layout.");
+	}
 }
 
 void MeshDataGpu::LoadModel(std::string path)

@@ -20,6 +20,8 @@
 #include "scene_manager.hpp"
 
 #include "static_mesh.hpp"
+#include "text_block_3d.hpp"
+
 #include "sprite_2d.hpp"
 #include "text_block_2d.hpp"
 #include "rectangle_2d.hpp"
@@ -30,6 +32,9 @@ namespace rendering_engine
 	
 template <>
 inline StaticMesh* Scene::Spawn<StaticMesh, StaticMeshParams>(StaticMeshParams param);
+
+template <>
+inline TextBlock3D* Scene::Spawn<TextBlock3D, TextBlock3D::Properties>(TextBlock3D::Properties prop);
 
 template <>
 inline Sprite2D* Scene::Spawn<Sprite2D, std::string>(std::string textureName);
@@ -47,6 +52,15 @@ inline StaticMesh* Scene::Spawn<StaticMesh, StaticMeshParams>(StaticMeshParams p
 	StaticMesh* staticMesh = static_cast<StaticMesh*>(mDrawables3D.back());
 	staticMesh->Initialize();
 	return staticMesh;
+}
+
+template <>
+inline TextBlock3D* Scene::Spawn<TextBlock3D, TextBlock3D::Properties>(TextBlock3D::Properties prop)
+{
+	mDrawables3D.push_back(new TextBlock3D(*this, mSceneManager.GetTextRenderer(), prop));
+	TextBlock3D* textBlock3D = static_cast<TextBlock3D*>(mDrawables3D.back());
+	textBlock3D->Initialize();
+	return textBlock3D;
 }
 
 template <>
