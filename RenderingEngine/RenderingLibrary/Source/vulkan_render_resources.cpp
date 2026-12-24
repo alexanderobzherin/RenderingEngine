@@ -362,12 +362,14 @@ void VulkanRenderResources::UpdateTransformations(Transformations3D& transformat
     auto device = mRenderer->GetLogicalDevice();
     auto frame = mRenderer->GetCurrentFrame();
 
-    // Flip Y-axis for Vulkan clip space
-    transformations.proj[1][1] *= -1;
+    Transformations3D gpuTransformations = transformations;
+    // Flip Y-axis for Vulkan clip space.
+    gpuTransformations.proj[1][1] *= -1.0f;
+
     // Update transformations
     void* dataTransform;
     vkMapMemory(device, mTransformationBuffersMemory[frame], 0, sizeof(Transformations3D), 0, &dataTransform);
-    memcpy(dataTransform, &transformations, sizeof(transformations));
+    memcpy(dataTransform, &gpuTransformations, sizeof(gpuTransformations));
     vkUnmapMemory(device, mTransformationBuffersMemory[frame]);
 }
 
