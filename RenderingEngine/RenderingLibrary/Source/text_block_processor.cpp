@@ -544,14 +544,14 @@ std::string TextBlockProcessor::GetOrCreateFontMaterial(const std::string& origi
 
     MaterialSettings materialSettings;
 
-    materialSettings.parentMaterialName = "Font2D";
+    materialSettings.parentMaterialName = "Font";
     materialSettings.materialName = materialName;
     materialSettings.materialDomain = materialDomain;
     materialSettings.vertexLayout = VertexLayout::Position2DColorTexture;
     materialSettings.cullMode = CullMode::Disabled;
     materialSettings.shadingModel = ShadingModel::Unlit;
     materialSettings.blendMode = BlendMode::Translucent;
-    materialSettings.parameterLayout = Font2DLayout;
+    materialSettings.parameterLayout = FontLayout;
 
     materialCache->AddMaterial(materialSettings);
 

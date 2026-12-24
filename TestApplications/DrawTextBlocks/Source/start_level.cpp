@@ -152,6 +152,18 @@ void StartLevel::Initialize()
 	textBlock_Shaped_FeatureDesc->SetText(textHebrew_FeatureDesc);
 	textBlock_Shaped_FeatureDesc->SetPosition(glm::vec2(rightColumnStart, 0.0f));
 	textBlock_Shaped_FeatureDesc->SetTextColor(glm::vec4(1.0f, 1.0, 1.0f, 1.0f));
+
+	TextBlock3D::Properties tb3DProp;
+	tb3DProp.fontSize = 100;
+	tb3DProp.outlineThicknessPx = 1.0f;
+
+	const std::string textEng = "Text Block 3D";
+	TextBlock3D* textBlock3D = Spawn<TextBlock3D>(tb3DProp);
+	textBlock3D->SetText(textEng);
+	textBlock3D->SetTextColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+	textBlock3D->SetPosition(glm::vec3(-5.0f, 1.5f, 0.2f));
+	textBlock3D->SetScale(glm::vec3(0.003f));
+	textBlock3D->SetRotation(glm::vec3(0.0f, 20.0f, -90.0f));
 }
 void StartLevel::Update(float deltaTime)
 {

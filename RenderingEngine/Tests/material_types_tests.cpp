@@ -124,9 +124,9 @@ TEST(PackedMaterialData, UnknownNamesAndWrongTypesLeaveBufferUnchanged)
     EXPECT_EQ(material.buffer, before);
 }
 
-TEST(MaterialLayouts, Font2DProtectsShaderPackingContract)
+TEST(MaterialLayouts, FontProtectsShaderPackingContract)
 {
-    ExpectLayout(Font2DLayout, {
+    ExpectLayout(FontLayout, {
         {"FontColor", 0, 16, Type::Vec4},
         {"OutlineColor", 16, 16, Type::Vec4},
         {"OutlineThicknessPx", 32, 4, Type::Float},

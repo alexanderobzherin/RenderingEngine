@@ -266,12 +266,12 @@ void FontResources::CreateFontAtlasFromRange(std::uint32_t begin, std::uint32_t 
     auto materialCache = mRenderResourceContext.materialCache;
     const std::string materialName = textureName + "_Mat";
     MaterialSettings materialSettings;
-    materialSettings.parentMaterialName = std::string{ "Font2D" };
+    materialSettings.parentMaterialName = std::string{ "Font" };
     materialSettings.materialName = materialName;
     materialSettings.materialDomain = MaterialDomain::Sprite2D;
     materialSettings.shadingModel = ShadingModel::Unlit;
     materialSettings.blendMode = BlendMode::Translucent;
-    materialSettings.parameterLayout = Font2DLayout;
+    materialSettings.parameterLayout = FontLayout;
 
     materialCache->AddMaterial(materialSettings);
     Material* material = materialCache->GetMaterial(materialName);
@@ -388,12 +388,12 @@ void FontResources::CreateFontAtlasFromList(const std::vector<GlyphIndex>& glyph
     auto materialCache = mRenderResourceContext.materialCache;
     const std::string materialName = textureName + "_Mat";
     MaterialSettings materialSettings;
-    materialSettings.parentMaterialName = std::string{ "Font2D" };
+    materialSettings.parentMaterialName = std::string{ "Font" };
     materialSettings.materialName = materialName;
     materialSettings.materialDomain = MaterialDomain::Sprite2D;
     materialSettings.shadingModel = ShadingModel::Unlit;
     materialSettings.blendMode = BlendMode::Translucent;
-    materialSettings.parameterLayout = Font2DLayout;
+    materialSettings.parameterLayout = FontLayout;
 
     materialCache->AddMaterial(materialSettings);
     Material* material = materialCache->GetMaterial(materialName);

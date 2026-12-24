@@ -211,7 +211,7 @@ struct PackedMaterialData
 
 };
 
-static const std::vector<MaterialParameterLayoutEntry> Font2DLayout =
+static const std::vector<MaterialParameterLayoutEntry> FontLayout =
 {
     { "FontColor",   0, 16, MaterialParameterLayoutEntry::Type::Vec4 },
 	{ "OutlineColor",       16, 16, MaterialParameterLayoutEntry::Type::Vec4 },
