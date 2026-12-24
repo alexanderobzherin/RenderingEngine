@@ -158,8 +158,6 @@ public:
 	 */
 	ScreenSettings GetScreenSettings() const;
 
-	bool IsScreenSizeChanged() const;
-
 	/**
 	 * @brief Spawns and registers a drawable of type T.
 	 *

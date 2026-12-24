@@ -20,11 +20,16 @@ namespace rendering_engine
 Scene::Scene(SceneManager& sceneManager)
 	:
 	mSceneManager(sceneManager),
-	mScreenWidth(static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().width)),
-	mScreenHeight(static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().height)),
+	mScreenWidth(0.0f),
+	mScreenHeight(0.0f),
 	mStatsOverlay(nullptr),
 	mInteractionRouter2D(*this)
-{}
+{
+	const auto screenSettings = GetScreenSettings();
+
+	mScreenWidth = static_cast<float>(screenSettings.width);
+	mScreenHeight = static_cast<float>(screenSettings.height);
+}
 
 void Scene::Initialize()
 {
@@ -44,10 +49,16 @@ void Scene::Initialize()
 
 void Scene::Update(float deltaTime)
 {
-	if (IsScreenSizeChanged())
+	const auto screenSettings = GetScreenSettings();
+
+	const float width = static_cast<float>(screenSettings.width);
+	const float height = static_cast<float>(screenSettings.height);
+
+	if (mScreenWidth != width || mScreenHeight != height)
 	{
-		mScreenWidth = static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().width);
-		mScreenHeight = static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().height);
+		mScreenWidth = width;
+		mScreenHeight = height;
+
 		PlaceStatOverlay();
 	}
 	// Synchronize the camera with the actual window dimensions.
@@ -308,13 +319,9 @@ std::vector<PointHitResult2D> Scene::QueryPoint2D(
 
 ScreenSettings Scene::GetScreenSettings() const
 {
-	return mSceneManager.GetApplication()->GetScreenSettings();
-}
+	const auto* application = mSceneManager.GetApplication();
 
-bool Scene::IsScreenSizeChanged() const
-{
-	return (mScreenWidth != static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().width)) || 
-		(mScreenHeight != static_cast<float>(mSceneManager.GetApplication()->GetScreenSettings().height));
+	return application ? application->GetScreenSettings() : ScreenSettings{};
 }
 
 } // namespace rendering_engine
