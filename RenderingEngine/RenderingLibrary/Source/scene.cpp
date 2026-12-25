@@ -74,13 +74,9 @@ void Scene::Update(float deltaTime)
 	// This runs after GLFW event polling and before mouse hit testing.
 	if (mActiveCamera2D)
 	{
-		const auto screenSettings = mSceneManager.GetApplication()->GetScreenSettings();
-
-		if (screenSettings.width > 0 && screenSettings.height > 0)
+		if (width > 0.0f && height > 0.0f)
 		{
-			mActiveCamera2D->SetViewportSize(
-				static_cast<float>(screenSettings.width),
-				static_cast<float>(screenSettings.height));
+			mActiveCamera2D->SetViewportSize(width, height);
 		}
 
 		mActiveCamera2D->Update(deltaTime);

@@ -33,8 +33,6 @@ void TextBlock3D::Update(float deltaTime)
 
 void TextBlock3D::Draw(const Camera& camera)
 {
-    static const glm::mat4 textOrientation = glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, -1.0f, 1.0f));
-
     Transformations3D transformations;
 
     transformations.model = CalculateModelMatrix(camera);
@@ -96,6 +94,7 @@ void TextBlock3D::SetOutlineThickness(float thicknessPx)
 
 glm::mat4 TextBlock3D::CalculateModelMatrix(const Camera& camera)
 {
+    static_cast<void>(camera);
     static const glm::mat4 textOrientation = glm::scale(
             glm::mat4(1.0f),
             glm::vec3(1.0f, -1.0f, 1.0f));
