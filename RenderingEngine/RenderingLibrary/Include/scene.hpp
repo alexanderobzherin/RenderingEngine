@@ -25,6 +25,7 @@ class Drawable2D;
 class Actor;
 class Actor2D;
 class StatsOverlay;
+class Gizmo;
 class InputController;
 
 /**
@@ -271,6 +272,7 @@ protected:
 	void SetBackgroundColor(glm::vec3 color);
 
 	void PlaceStatOverlay();
+	void PlaceGizmo();
 
 private:
 	/**
@@ -310,6 +312,7 @@ private:
 	std::vector<Actor2D*> mPendingDestroyActors2D;
 
 	StatsOverlay* mStatsOverlay;
+	Gizmo* mGizmo;
 
 	CollisionWorld2D mCollisionWorld2D;
 	InteractionRouter2D mInteractionRouter2D;

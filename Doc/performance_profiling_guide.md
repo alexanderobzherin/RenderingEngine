@@ -30,7 +30,8 @@ Performance-related settings are configured via the application configuration fi
 
   "useSmoothedFPS": false,
   "targetFPS": 60,
-  "showStatsOverlay": true
+  "showStatsOverlay": false,
+  "showOrientationGizmo": false
 }
 ```
 
@@ -97,7 +98,8 @@ Examples:
 "text": {
   "scripts": ["Latin"],
   "fontSizePreload": [10],
-  "showStatsOverlay": true
+  "showStatsOverlay": false,
+  "showOrientationGizmo": false
 }
 ```
 
@@ -115,7 +117,8 @@ For production builds, preload only required scripts and sizes.
 The engine supports a runtime statistics overlay.
 Enable it via:
 ```json
-"showStatsOverlay": true
+  "showStatsOverlay": true,
+  "showOrientationGizmo": false
 ```
 When enabled, it displays:
 - FPS

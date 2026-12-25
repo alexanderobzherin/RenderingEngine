@@ -33,12 +33,10 @@ public:
 
 	void ProcessCameraInput(float deltaTime);
 private:
-	Gizmo* mGizmo;
-
 	std::unique_ptr<CameraController> mCameraController;
 
 	float mMouseSensitivity = 0.15f;
-
+	Gizmo* mGizmo;
 };
 
 } //application

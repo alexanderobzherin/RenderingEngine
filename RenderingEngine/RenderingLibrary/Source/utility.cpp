@@ -106,6 +106,9 @@ AppConfig Utility::ReadConfigFile()
 
 		if (appConfigData.contains("showStatsOverlay"))
 			cfg.showStatsOverlay = appConfigData["showStatsOverlay"].get<bool>();
+
+		if (appConfigData.contains("showOrientationGizmo"))
+			cfg.showOrientationGizmo = appConfigData["showOrientationGizmo"].get<bool>();
 		
 	}
 	catch (const std::exception&)

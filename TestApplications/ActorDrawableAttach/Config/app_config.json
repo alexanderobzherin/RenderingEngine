@@ -17,5 +17,6 @@
 
   "useSmoothedFPS": false,
   "targetFPS": 0,
-  "showStatsOverlay": true
+  "showStatsOverlay": true,
+  "showOrientationGizmo": false
 }

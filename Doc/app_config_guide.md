@@ -36,7 +36,8 @@ A configuration file has the following structure:
 
   "useSmoothedFPS": true,
   "targetFPS": 60,
-  "showStatsOverlay": true
+  "showStatsOverlay": false,
+  "showOrientationGizmo": false
 }
 ```
 Default values are used if the configuration file is missing or contains invalid data.
@@ -66,6 +67,8 @@ struct AppConfig
 	float targetFPS = 60.0f;
 	/** @brief Enable on-screen statistics overlay. */
 	bool showStatsOverlay = true;
+	/** @brief Enable on-screen camera orientation gizmo. */
+	bool showOrientationGizmo = false;
 };
 ```
 For details on how configuration loading is implemented, refer to:

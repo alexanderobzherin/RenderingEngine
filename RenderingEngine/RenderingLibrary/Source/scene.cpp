@@ -12,6 +12,7 @@
 #include "stats_overlay.hpp"
 #include "i_application.hpp"
 #include "input_controller.hpp"
+#include "gizmo.hpp"
 
 namespace rendering_engine
 {
@@ -23,6 +24,7 @@ Scene::Scene(SceneManager& sceneManager)
 	mScreenWidth(0.0f),
 	mScreenHeight(0.0f),
 	mStatsOverlay(nullptr),
+	mGizmo(nullptr),
 	mInteractionRouter2D(*this)
 {
 	const auto screenSettings = GetScreenSettings();
@@ -44,6 +46,13 @@ void Scene::Initialize()
 	{
 		mStatsOverlay = SpawnActor2D<StatsOverlay>();
 		PlaceStatOverlay();
+	}
+
+	if (appConfig.showOrientationGizmo)
+	{
+		mGizmo = SpawnActor<Gizmo>();
+		mGizmo->SetScale(glm::vec3(0.01f));
+		PlaceGizmo();
 	}
 }
 
@@ -95,6 +104,8 @@ void Scene::Update(float deltaTime)
 			}
 		}
 	}
+
+	PlaceGizmo();
 
 	const std::size_t actorCount = mActors.size();
 
@@ -299,6 +310,38 @@ void Scene::PlaceStatOverlay()
 		const float y = -mScreenHeight / 2.0f + 130.0f;
 		mStatsOverlay->SetPosition(glm::vec2(x, y));
 	}
+}
+
+void Scene::PlaceGizmo()
+{
+	if (!mActiveCamera3D || !mGizmo || mScreenWidth <= 0.0f || mScreenHeight <= 0.0f)
+	{
+		return;
+	}
+
+	constexpr float distance = 1.0f;
+	constexpr float insetX = 120.0f;
+	constexpr float insetY = 120.0f;
+
+	const auto& camera = *mActiveCamera3D;
+	const auto& projection = camera.ProjectionMatrix();
+	const auto& view = camera.ViewMatrix();
+
+	// Convert viewport coordinates to normalized device coordinates.
+	const float ndcX = 1.0f - 2.0f * glm::min(insetX, mScreenWidth * 0.5f) / mScreenWidth;
+	const float ndcY = -1.0f + 2.0f * glm::min(insetY, mScreenHeight * 0.5f) / mScreenHeight;
+
+	// Calculate the corresponding position in camera space.
+	const glm::vec3 viewPosition(
+		ndcX * distance / projection[0][0],
+		ndcY * distance / projection[1][1],
+		-distance);
+
+	// Convert from camera space to world space.
+	const glm::mat3 cameraRotation = glm::transpose(glm::mat3(view));
+	const glm::vec3 worldPosition = cameraRotation * (viewPosition - glm::vec3(view[3]));
+
+	mGizmo->SetPosition(worldPosition);
 }
 
 CollisionWorld2D& Scene::GetCollisionWorld2D()

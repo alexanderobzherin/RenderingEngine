@@ -31,6 +31,7 @@ void StartLevel::Initialize()
 	mCameraController->SetRotationRate(90.0f);
 
     mGizmo = SpawnActor<Gizmo>();
+    mGizmo->SetScale(glm::vec3(0.5f));
 }
 void StartLevel::Update(float deltaTime)
 {

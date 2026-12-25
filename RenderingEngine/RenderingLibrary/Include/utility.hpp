@@ -47,6 +47,8 @@ struct AppConfig
 	float targetFPS = 60.0f;
 	/** @brief Enable on-screen statistics overlay. */
 	bool showStatsOverlay = true;
+	/** @brief Enable on-screen camera orientation gizmo. */
+	bool showOrientationGizmo = false;
 };
 
 /**
