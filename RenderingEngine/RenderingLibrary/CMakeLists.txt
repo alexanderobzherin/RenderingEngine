@@ -73,6 +73,7 @@ set(HEADER_FILES
 	${PROJECT_SOURCE_DIR}/Include/text_block_processor.hpp
 	${PROJECT_SOURCE_DIR}/Include/text_block_2d.hpp
 	${PROJECT_SOURCE_DIR}/Include/text_block_3d.hpp
+	${PROJECT_SOURCE_DIR}/Include/text_block_billboard.hpp
 	${PROJECT_SOURCE_DIR}/Include/texture_atlas_maker.hpp
 
 	# Scene organization
@@ -172,6 +173,7 @@ set(SRC_FILES
 	${PROJECT_SOURCE_DIR}/Source/text_block_processor.cpp
 	${PROJECT_SOURCE_DIR}/Source/text_block_2d.cpp
 	${PROJECT_SOURCE_DIR}/Source/text_block_3d.cpp
+	${PROJECT_SOURCE_DIR}/Source/text_block_billboard.cpp
 	${PROJECT_SOURCE_DIR}/Source/texture_atlas_maker.cpp
 
 	# Scene organization

@@ -37,7 +37,7 @@ void TextBlock3D::Draw(const Camera& camera)
 
     Transformations3D transformations;
 
-    transformations.model = mSceneComponent.GetWorldMatrix() * textOrientation;
+    transformations.model = CalculateModelMatrix(camera);
     transformations.view = camera.ViewMatrix();
     transformations.proj = camera.ProjectionMatrix();
 
@@ -92,6 +92,15 @@ void TextBlock3D::SetOutlineThickness(float thicknessPx)
     {
         renderBatch.materialParameters.SetMaterialFloat("OutlineThicknessPx", thicknessPx);
     }
+}
+
+glm::mat4 TextBlock3D::CalculateModelMatrix(const Camera& camera)
+{
+    static const glm::mat4 textOrientation = glm::scale(
+            glm::mat4(1.0f),
+            glm::vec3(1.0f, -1.0f, 1.0f));
+
+    return mSceneComponent.GetWorldMatrix() * textOrientation;
 }
 
 } // namespace rendering_engine

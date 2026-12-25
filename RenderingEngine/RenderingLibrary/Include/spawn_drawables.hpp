@@ -21,6 +21,7 @@
 
 #include "static_mesh.hpp"
 #include "text_block_3d.hpp"
+#include "text_block_billboard.hpp"
 
 #include "sprite_2d.hpp"
 #include "text_block_2d.hpp"
@@ -61,6 +62,15 @@ inline TextBlock3D* Scene::Spawn<TextBlock3D, TextBlock3D::Properties>(TextBlock
 	TextBlock3D* textBlock3D = static_cast<TextBlock3D*>(mDrawables3D.back());
 	textBlock3D->Initialize();
 	return textBlock3D;
+}
+
+template <>
+inline TextBlockBillboard* Scene::Spawn<TextBlockBillboard, TextBlockBillboard::Properties>(TextBlockBillboard::Properties prop)
+{
+	mDrawables3D.push_back(new TextBlockBillboard(*this, mSceneManager.GetTextRenderer(), prop));
+	TextBlockBillboard* textBlockBillboard = static_cast<TextBlockBillboard*>(mDrawables3D.back());
+	textBlockBillboard->Initialize();
+	return textBlockBillboard;
 }
 
 template <>

@@ -65,6 +65,8 @@ protected:
 	 */
 	void SetOutlineThickness(float thicknessPx);
 
+	virtual glm::mat4 CalculateModelMatrix(const Camera& camera);
+
 protected:
 	const std::shared_ptr<TextRenderer> mTextRenderer;
 	glm::vec4 mColor;

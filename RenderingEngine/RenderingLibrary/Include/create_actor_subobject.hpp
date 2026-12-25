@@ -9,6 +9,8 @@
 #include "spawn_drawables.hpp"
 
 #include "static_mesh.hpp"
+#include "text_block_3d.hpp"
+#include "text_block_billboard.hpp"
 
 namespace rendering_engine
 {
@@ -21,6 +23,26 @@ inline StaticMesh* Actor::CreateSubobject<StaticMesh>(StaticMeshParams params)
 	staticMesh->UpdateOnTick(bUpdateOnTick);
 
 	return staticMesh;
+}
+
+template <>
+inline TextBlock3D* Actor::CreateSubobject<TextBlock3D>(TextBlock3D::Properties prop)
+{
+	auto textBlock3D = mScene.Spawn<TextBlock3D>(prop);
+	mWards.push_back(textBlock3D);
+	textBlock3D->UpdateOnTick(bUpdateOnTick);
+
+	return textBlock3D;
+}
+
+template <>
+inline TextBlockBillboard* Actor::CreateSubobject<TextBlockBillboard>(TextBlockBillboard::Properties prop)
+{
+	auto textBlockBillboard = mScene.Spawn<TextBlockBillboard>(prop);
+	mWards.push_back(textBlockBillboard);
+	textBlockBillboard->UpdateOnTick(bUpdateOnTick);
+
+	return textBlockBillboard;
 }
 
 

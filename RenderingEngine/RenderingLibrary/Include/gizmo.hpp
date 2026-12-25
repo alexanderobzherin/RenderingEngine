@@ -11,6 +11,7 @@
 namespace rendering_engine
 {
 class StaticMesh;
+class TextBlockBillboard;
 
 class RE_API Gizmo : public Actor
 {
@@ -28,6 +29,9 @@ private:
 	StaticMesh* mArrowHeadY;
 	StaticMesh* mArrowBodyZ;
 	StaticMesh* mArrowHeadZ;
+	TextBlockBillboard* mLabelX;
+	TextBlockBillboard* mLabelY;
+	TextBlockBillboard* mLabelZ;
 };
 
 } // namespace rendering_engine
