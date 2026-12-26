@@ -57,13 +57,25 @@ public:
 	 */
 	void Draw(const Camera& camera) override;
 
-	// Slot number, Parameter Name, Parameter Value
+	/**
+	 * @brief Updates a material parameter for a render batch.
+	 *
+	 * The modification applies to this drawable's material
+	 * parameters without modifying the shared material definition.
+	 *
+	 * If the render batch index or parameter name does not exist,
+	 * or the parameter type does not match, no modification occurs.
+	 *
+	 * @param slot Zero-based render batch index.
+	 * @param name Material parameter name.
+	 * @param value New parameter value.
+	 */
 	void SetMaterialParameter(uint32_t slot, std::string name, float value);
-	// Slot number, Parameter Name, Parameter Value
+	/// @overload
 	void SetMaterialParameter(uint32_t slot, std::string name, glm::vec2 value);
-	// Slot number, Parameter Name, Parameter Value
+	/// @overload
 	void SetMaterialParameter(uint32_t slot, std::string name, glm::vec3 value);
-	// Slot number, Parameter Name, Parameter Value
+	/// @overload
 	void SetMaterialParameter(uint32_t slot, std::string name, glm::vec4 value);
 
 	StaticMesh(const StaticMesh& rhs) = delete;

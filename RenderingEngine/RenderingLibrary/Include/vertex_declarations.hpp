@@ -45,10 +45,10 @@ struct Transformations2D
  */
 enum class VertexLayout
 {
-    Default,
-    Position2DColorTexture,
-    Position3DColorTexture,
-    Position3DColorTextureNormalTangent
+    Default,                            ///< Resolve layout from the material domain.
+    Position2DColorTexture,             ///< 2D position, color and UV.
+    Position3DColorTexture,             ///< 3D position, color and UV.
+    Position3DColorTextureNormalTangent ///< 3D position, color, UV, normal and tangent.
 };
 
 /**

@@ -25,6 +25,12 @@
 
 namespace rendering_engine
 {
+/**
+ * @brief Native duration type of the monotonic application clock.
+ *
+ * Preserves the clock's native timing resolution without
+ * truncating elapsed time to integer milliseconds.
+ */
 using Duration = std::chrono::steady_clock::duration;
 
 /**
@@ -45,13 +51,13 @@ public:
 	void SetCurrentTime(const std::chrono::steady_clock::time_point& currentTime);
 	/// Returns total accumulated application time since start.
 	const Duration& TotalAppTime() const;
-	/// Returns total accumulated time in milliseconds (float).
+	/// Returns total application time in milliseconds.
 	float TotalAppTimeMilliseconds() const;
 	/// Sets total accumulated application time.
 	void SetTotalAppTime(const Duration& totalAppTime);
-	/// Returns elapsed time since the last frame in seconds (float).
+	/// Returns elapsed frame time in seconds.
 	float ElapsedAppTimeSeconds() const;
-	/// Returns elapsed time since the last frame in milliseconds (float).
+	/// Returns elapsed frame time in milliseconds.
 	float ElapsedAppTimeMilliseconds() const;
 	/// Returns elapsed time since the last frame.
 	const Duration& ElapsedAppTime() const;

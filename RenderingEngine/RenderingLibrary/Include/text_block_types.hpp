@@ -21,9 +21,14 @@ enum class TextAlign
 };
 
 /**
-* @struct TextBlock2D::Properties
-* @brief Configuration parameters for a text block.
-*/
+ * @struct TextBlockProperties
+ * @brief Common configuration parameters for text drawables.
+ *
+ * Defines font selection, glyph size, horizontal alignment,
+ * text shaping, outline thickness and line spacing.
+ *
+ * Used by TextBlock2D, TextBlock3D and TextBlockBillboard.
+ */
 struct TextBlockProperties
 {
 	/// Font family name.

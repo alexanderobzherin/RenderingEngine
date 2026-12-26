@@ -24,6 +24,10 @@ class Camera;
 class RE_API CameraController
 {
 public:
+    /**
+     * @brief Creates a controller for the specified camera.
+     * @param camera Camera controlled by this instance.
+     */
     explicit CameraController(Camera& camera);
 
     /**
@@ -31,7 +35,7 @@ public:
      * @param rate Movement speed in world units per second.
      */
     void SetMovementRate(float rate);
-
+    /// Returns the movement rate in world units per second.
     float GetMovementRate() const;
 
     /**
@@ -40,6 +44,7 @@ public:
      */
     void SetRotationRate(float rate);
 
+    /// Returns the rotation rate in degrees per second.
     float GetRotationRate() const;
 
     /**
@@ -57,6 +62,12 @@ public:
 
     /**
      * @brief Applies an angular displacement to the camera.
+     *
+     * Pitch is constrained to the range [-89, 89] degrees
+     * to avoid singular orientations.
+     * Yaw is wrapped periodically.
+     * First-person rotation maintains zero roll
+     * when applying a nonzero angular displacement.
      *
      * @param pitchDelta Pitch displacement in degrees.
      * @param yawDelta Yaw displacement in degrees.

@@ -97,6 +97,21 @@ const double y = input->GetMouseY();
 
 Coordinates are relative to the application window, with the origin at its top-left corner.
 
+### Mouse Movement and Dragging
+
+InputController provides accumulated relative mouse movement
+through GetMouseDelta().
+
+GetMouseDragDelta() provides accumulated mouse movement
+occurring while a specified mouse button is held.
+
+Both displacement values are reset at the beginning
+of each input frame.
+
+These methods can be used to implement camera navigation,
+object dragging and other relative input interactions
+without maintaining additional application-side drag states.
+
 ### Mouse Wheel
 
 Read the scroll offsets accumulated during the current frame:

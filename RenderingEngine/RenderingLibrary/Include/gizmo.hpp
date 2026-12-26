@@ -13,6 +13,19 @@ namespace rendering_engine
 class StaticMesh;
 class TextBlockBillboard;
 
+/**
+ * @brief Visualizes the orientation of a 3D coordinate system.
+ *
+ * Represents the three coordinate axes using colored
+ * arrows and camera-facing text labels:
+ *
+ * - X axis: red
+ * - Y axis: green
+ * - Z axis: blue
+ *
+ * Can be used as a regular scene actor or as a
+ * camera-relative orientation indicator.
+ */
 class RE_API Gizmo : public Actor
 {
 public:

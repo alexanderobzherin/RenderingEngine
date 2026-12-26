@@ -148,3 +148,59 @@ Inside your scene class, you can:
 - Control application logic
 - Transition between scenes
 - Manage level lifecycle
+
+## First-Person Camera Navigation
+
+The Rendering Engine provides the CameraController class
+for device-independent control of a 3D camera.
+
+CameraController separates camera transformations from
+input device processing. Applications are responsible for
+mapping keyboard, mouse, gamepad or other input to camera
+movement and rotation.
+
+The controller provides:
+
+- Camera-relative movement
+- Direct angular displacement
+- Time-dependent angular movement
+- Configurable movement and rotation rates
+- Pitch angle constraints
+- Movement vector normalization
+
+An initialization example:
+```cpp
+mCameraController = std::make_unique<CameraController>(*GetActiveCamera3D());
+mCameraController->SetMovementRate(5.0f);
+mCameraController->SetRotationRate(90.0f);
+```
+
+Example of mouse-controlled rotation:
+
+```cpp
+const auto mouseDelta = input->GetMouseDragDelta(MouseButton::Left);
+mCameraController->Rotate(
+    -static_cast<float>(mouseDelta.y) * mMouseSensitivity,
+    -static_cast<float>(mouseDelta.x) * mMouseSensitivity);
+```
+
+Example of keyboard-controlled movement:
+```cpp
+glm::vec3 movementAmount(0.0f);
+if (input->IsKeyDown(Key::W))
+    movementAmount.x += 1.0f;
+if (input->IsKeyDown(Key::S))
+    movementAmount.x -= 1.0f;
+if (input->IsKeyDown(Key::D))
+    movementAmount.y -= 1.0f;
+if (input->IsKeyDown(Key::A))
+    movementAmount.y += 1.0f;
+if (input->IsKeyDown(Key::E))
+    movementAmount.z += 1.0f;
+if (input->IsKeyDown(Key::Q))
+    movementAmount.z -= 1.0f;
+
+mCameraController->Move(movementAmount, deltaTime);
+```
+
+Mouse displacement represents the cursor movement already accumulated during the current input frame and should not be multiplied by elapsed frame time. Continuous movement input, such as keyboard or gamepad input, is integrated over elapsed frame time by the camera controller.

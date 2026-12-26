@@ -9,13 +9,32 @@
 
 namespace rendering_engine
 {
-
+/**
+ * @brief Represents camera-facing text in 3D space.
+ *
+ * Extends TextBlock3D by automatically orienting text
+ * toward the camera during rendering.
+ *
+ * Preserves the drawable's world position and world scale
+ * while replacing its orientation with the camera orientation.
+ *
+ * Text remains aligned with the camera image plane,
+ * independently of camera rotation.
+ *
+ * The drawable participates in normal 3D rendering,
+ * including perspective projection and depth testing.
+ */
 class RE_API TextBlockBillboard : public TextBlock3D
 {
 public:
 	using TextBlock3D::TextBlock3D;
 
 protected:
+	/**
+	 * @brief Calculates a camera-facing model transformation.
+	 * @param camera Camera used to render the billboard.
+	 * @return Camera-aligned model transformation matrix.
+	 */
 	glm::mat4 CalculateModelMatrix(const Camera& camera) override;
 
 };

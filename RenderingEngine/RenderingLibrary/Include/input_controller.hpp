@@ -194,20 +194,25 @@ public:
     double GetMouseY() const;
 
     /**
-     * @brief Returns the cursor displacement accumulated
+     * @brief Returns accumulated mouse cursor displacement
      * during the current input frame.
      *
-     * @return Cursor displacement in window coordinates.
+     * The displacement is reset at the beginning of each frame.
+     *
+     * @return Relative cursor displacement in window coordinates.
      */
     glm::dvec2 GetMouseDelta() const;
 
     /**
-     * @brief Returns the cursor displacement accumulated
-     * while the specified mouse button was held down
-     * during the current input frame.
+     * @brief Returns accumulated mouse cursor displacement
+     * while the specified mouse button was held.
      *
-     * @param button Mouse button associated with the drag.
-     * @return Accumulated drag displacement.
+     * Only movement occurring while the button is pressed
+     * contributes to the accumulated displacement.
+     * The displacement is reset at the beginning of each frame.
+     *
+     * @param button Mouse button controlling the drag operation.
+     * @return Accumulated drag displacement in window coordinates.
      */
     glm::dvec2 GetMouseDragDelta(MouseButton button) const;
 

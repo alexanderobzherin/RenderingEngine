@@ -108,7 +108,7 @@ Latin, Cyrillic, Greek, Han, HanExtensionA, Hiragana, Katakana, KatakanaPhonetic
 
 If a script is specified in the configuration file, the engine will create a font atlas for that script using all sizes defined in ```text.fontSizePreload```.
 
-If a script is not specified but is used in a ```TextBlock2D```, the engine will still render the text.
+If a script is not specified but is used in a text blocks, the engine will still render the text.
 In this case, glyph rasterization will be performed on demand at runtime.
 
 #### Performance Considerations
@@ -193,3 +193,11 @@ Displays:
 - Draw time
 - Memory usage (if available)
 
+### showOrientationGizmo
+
+Enables visualization of the world coordinate system
+orientation relative to the active 3D camera.
+
+The orientation gizmo is positioned near the bottom-right
+corner of the application viewport and follows camera
+movement while maintaining its world orientation.

@@ -29,12 +29,27 @@ class TextRenderer;
 class FontResources;
 struct GlyphIndex;
 
+/**
+ * @brief Identifies the prepared mesh and material
+ * required to construct a text render batch.
+ */
 struct PreparedRenderBatch
 {
     std::string meshName;
     std::string materialName;
 };
 
+/**
+ * @brief Provides shared text processing functionality
+ * for 2D and 3D text drawables.
+ *
+ * Responsible for font resource preparation, UTF-8 processing,
+ * text shaping, glyph layout, mesh generation and preparation
+ * of rendering resources.
+ *
+ * Separates text geometry construction from spatial
+ * transformations and rendering of individual drawables.
+ */
 class RE_API TextBlockProcessor
 {
 public:
@@ -55,10 +70,30 @@ public:
     using MeshMap = std::unordered_map<std::string, Mesh>;
 
     TextBlockProcessor(std::shared_ptr<TextRenderer> textRenderer, Properties properties = Properties());
+	/**
+	 * @brief Processes text and constructs CPU-side glyph meshes.
+	 *
+	 * Prepares required font resources and applies the configured
+	 * text layout and shaping rules.
+	 *
+	 * @param text UTF-8 encoded text.
+	 * @return Glyph meshes grouped by font atlas resources.
+	 */
     MeshMap Process(std::string text);
+	/**
+	 * @brief Uploads prepared glyph meshes and prepares materials
+	 * for the specified rendering domain.
+	 *
+	 * @param meshes CPU-side meshes produced by Process().
+	 * @param materialDomain Target rendering domain.
+	 * @return Prepared mesh and material identifiers.
+	 */
     std::vector<PreparedRenderBatch> UploadMeshes(const MeshMap& meshes, MaterialDomain materialDomain);
+	/// Returns the currently processed text.
     const std::string& GetText() const;
+	/// Returns the dimensions calculated during text layout.
     glm::vec2 GetDimensions() const;
+	/// Returns the configured effective outline thickness in pixels.
     float GetOutlineThickness() const;
 
 protected:
@@ -138,7 +173,6 @@ protected:
 	GlyphQuad MakeGlyphQuad(GlyphIndex glyphIndex, float penX, float penY);
 	/**
 	 * @brief Appends a glyph quad to a mesh.
-	 * @param meshName Target mesh name.
 	 * @param meshes Mesh container.
 	 * @param glyphQuad Glyph quad data.
 	 * @param horizontalShift Alignment offset.

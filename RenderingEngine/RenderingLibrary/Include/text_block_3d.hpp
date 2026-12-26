@@ -17,6 +17,21 @@ class TextRenderer;
 class FontResources;
 class TextBlockProcessor;
 
+/**
+ * @brief Represents a text drawable positioned in 3D space.
+ *
+ * Text geometry is constructed in the local XY plane
+ * and transformed using the drawable's scene component.
+ *
+ * Supports UTF-8 text, text shaping, font atlas resources,
+ * text color and outline rendering.
+ *
+ * Font size determines the glyph geometry resolution,
+ * while the drawable's scale determines its size in world space.
+ *
+ * Text processing functionality is shared with TextBlock2D
+ * through TextBlockProcessor.
+ */
 class RE_API TextBlock3D : public Drawable3D
 {
 public:
@@ -64,7 +79,18 @@ protected:
 	 * @param thicknessPx Thickness in pixels.
 	 */
 	void SetOutlineThickness(float thicknessPx);
-
+	/**
+	 * @brief Calculates the model transformation for text rendering.
+	 *
+	 * Applies the world transformation and converts the
+	 * text layout coordinate convention to 3D space.
+	 *
+	 * Derived classes may use camera information to implement
+	 * camera-dependent orientation.
+	 *
+	 * @param camera Camera used to render the text block.
+	 * @return Model transformation matrix.
+	 */
 	virtual glm::mat4 CalculateModelMatrix(const Camera& camera);
 
 protected:
