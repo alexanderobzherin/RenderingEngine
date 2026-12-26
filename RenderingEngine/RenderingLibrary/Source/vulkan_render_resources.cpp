@@ -318,12 +318,16 @@ void VulkanRenderResources::CreateDescriptorSet()
         }
 
         // Custom texture image data descriptor set
-        for (const auto& texture : mMaterial->GetTextures())
+        const auto& textures = mMaterial->GetTextures();
+        std::vector<VkDescriptorImageInfo> imageInfos;
+        imageInfos.reserve(textures.size());
+
+        for (const auto& texture : textures)
         {
             ++dstBinding;
             auto imageData = mTextureCache->GetTextureResources(texture);
             VulkanTextureResources* textureResources = static_cast<VulkanTextureResources*>(imageData->GetTextureRenderResources());
-            VkDescriptorImageInfo imageInfo{};
+            auto& imageInfo = imageInfos.emplace_back();
             imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             imageInfo.imageView = textureResources->GetVkImageView();
             imageInfo.sampler = textureResources->GetVkSampler();

@@ -183,6 +183,9 @@ void Scene::Shutdown()
 	mPendingDestroyActors2D.clear();
 
 	mCollisionWorld2D.Clear();
+
+	mStatsOverlay = nullptr;
+	mGizmo = nullptr;
 }
 
 SceneManager& Scene::GetSceneManager()
