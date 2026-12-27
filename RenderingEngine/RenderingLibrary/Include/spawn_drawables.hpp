@@ -27,6 +27,7 @@
 #include "text_block_2d.hpp"
 #include "rectangle_2d.hpp"
 #include "quad_2d.hpp"
+#include "circle_2d.hpp"
 
 namespace rendering_engine
 {
@@ -45,6 +46,12 @@ inline TextBlock2D* Scene::Spawn<TextBlock2D, TextBlock2D::Properties>(TextBlock
 
 template <>
 inline Quad2D* Scene::Spawn<Quad2D, std::string>(std::string materialName);
+
+template <>
+inline Rectangle2D* Scene::Spawn<Rectangle2D, Rectangle2D::Properties>(Rectangle2D::Properties prop);
+
+template <>
+inline Circle2D* Scene::Spawn<Circle2D, Circle2D::Properties>(Circle2D::Properties prop);
 
 template <>
 inline StaticMesh* Scene::Spawn<StaticMesh, StaticMeshParams>(StaticMeshParams param)
@@ -96,6 +103,15 @@ inline Rectangle2D* Scene::Spawn<Rectangle2D, Rectangle2D::Properties>(Rectangle
 	Rectangle2D* rectangle2D = static_cast<Rectangle2D*>(mDrawables2D.back());
 	rectangle2D->Initialize();
 	return rectangle2D;
+}
+
+template <>
+inline Circle2D* Scene::Spawn<Circle2D, Circle2D::Properties>(Circle2D::Properties prop)
+{
+	mDrawables2D.push_back(new Circle2D(mSceneManager.GetRenderResourceContext(), *this, prop));
+	Circle2D* circle2D = static_cast<Circle2D*>(mDrawables2D.back());
+	circle2D->Initialize();
+	return circle2D;
 }
 
 template <>

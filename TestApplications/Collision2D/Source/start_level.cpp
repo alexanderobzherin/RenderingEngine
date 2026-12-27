@@ -5,6 +5,10 @@
 #include "spawn_drawables.hpp"
 #include "static_mesh.hpp"
 #include "quad_2d.hpp"
+#include "circle_actor.hpp"
+
+#include <glm/gtc/constants.hpp>
+#include <cmath>
 
 using namespace rendering_engine;
 
@@ -21,9 +25,66 @@ StartLevel::~StartLevel() = default;
 void StartLevel::Initialize()
 {
 	Scene::Initialize();
+
+	SetBackgroundColor(glm::vec3(0.02f, 0.03f, 0.06f));
+	UpdateSimulationBounds();
+
+	mPendingSpawns = sCircleCount;
+
+	SpawnPendingCircles();
 }
 void StartLevel::Update(float deltaTime)
 {
+	UpdateSimulationBounds();
+
 	Scene::Update(deltaTime);
+
+	SpawnPendingCircles();
+}
+void StartLevel::RequestCircleSpawn()
+{
+	++mPendingSpawns;
+}
+const glm::vec2& StartLevel::GetSimulationHalfExtent() const
+{
+	return mSimulationHalfExtent;
+}
+void StartLevel::UpdateSimulationBounds()
+{
+	const auto screenSettings = GetScreenSettings();
+
+	mSimulationHalfExtent = glm::vec2(
+		static_cast<float>(screenSettings.width),
+		static_cast<float>(screenSettings.height))
+		* 0.5f;
+}
+void StartLevel::SpawnPendingCircles()
+{
+	if (mSimulationHalfExtent.x < CircleActor::sRadius ||
+		mSimulationHalfExtent.y < CircleActor::sRadius)
+	{
+		return;
+	}
+
+	while (mPendingSpawns > 0)
+	{
+		SpawnCircle();
+		--mPendingSpawns;
+	}
+}
+void StartLevel::SpawnCircle()
+{
+	const glm::vec2 limit = mSimulationHalfExtent - glm::vec2(CircleActor::sRadius);
+
+	std::uniform_real_distribution<float> randomX(-limit.x, limit.x);
+	std::uniform_real_distribution<float> randomY(-limit.y, limit.y);
+	std::uniform_real_distribution<float> randomAngle(0.0f, glm::two_pi<float>());
+
+	const glm::vec2 position(randomX(mRandomGenerator), randomY(mRandomGenerator));
+	const float angle = randomAngle(mRandomGenerator);
+	const glm::vec2 velocity = glm::vec2(std::cos(angle), std::sin(angle)) * sCircleSpeed;
+	auto* circle = SpawnActor2D<CircleActor>();
+	circle->SetPosition(position);
+	circle->SetVelocity(velocity);
 }
 }

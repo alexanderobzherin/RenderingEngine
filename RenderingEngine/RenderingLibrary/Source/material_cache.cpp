@@ -96,6 +96,25 @@ void MaterialCache::CreateBuildInMaterials()
 	LOG_DEBUG("Creating material: Rectangle2D");
 	rectangle2DMat->InitializeRenderResources();
 
+	// Circle2D material
+	MaterialSettings circle2D;
+	circle2D.materialName = "Circle2D";
+	circle2D.materialDomain = MaterialDomain::Sprite2D;
+	circle2D.shadingModel = ShadingModel::Unlit;
+	circle2D.blendMode = BlendMode::Translucent;
+	circle2D.parameterLayout = Circle2DLayout;
+
+	AddMaterial(circle2D);
+	Material* circle2DMat = GetMaterial(circle2D.materialName);
+	if (circle2DMat)
+	{
+		circle2DMat->SetVec4("Color", glm::vec4(1.0f));
+		circle2DMat->SetVec4("OutlineColor", glm::vec4(1.0f));
+		circle2DMat->SetFloat("OutlineThickness", 0.0f);
+		LOG_DEBUG("Creating material: Circle2D");
+		circle2DMat->InitializeRenderResources();
+	}
+
 	// FlatColor3D material
 	MaterialSettings setFlatColor3D;
 	setFlatColor3D.materialName = "FlatColor3D";

@@ -230,4 +230,26 @@ static const std::vector<MaterialParameterLayoutEntry> FlatColor3DLayout =
 	{ "Color", 0, 16, MaterialParameterLayoutEntry::Type::Vec4 }
 };
 
+static const std::vector<MaterialParameterLayoutEntry> Circle2DLayout =
+{
+	{
+		"Color",
+		0,
+		16,
+		MaterialParameterLayoutEntry::Type::Vec4
+	},
+	{
+		"OutlineColor",
+		16,
+		16,
+		MaterialParameterLayoutEntry::Type::Vec4
+	},
+	{
+		"OutlineThickness",
+		32,
+		4,
+		MaterialParameterLayoutEntry::Type::Float
+	}
+};
+
 } // namespace rendering_engine

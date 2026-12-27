@@ -12,6 +12,7 @@
 #include "text_block_2d.hpp"
 #include "sprite_2d.hpp"
 #include "quad_2d.hpp"
+#include "circle_2d.hpp"
 
 namespace rendering_engine
 {
@@ -53,5 +54,15 @@ inline Quad2D* Actor2D::CreateSubobject<Quad2D, std::string>(std::string materia
 	quad2D->UpdateOnTick(bUpdateOnTick);
 
 	return quad2D;
+}
+
+template <>
+inline Circle2D* Actor2D::CreateSubobject<Circle2D>(Circle2D::Properties prop)
+{
+	auto circle2D = mScene.Spawn<Circle2D>(prop);
+	mWards.push_back(circle2D);
+	circle2D->UpdateOnTick(bUpdateOnTick);
+
+	return circle2D;
 }
 } // namespace rendering_engine

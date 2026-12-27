@@ -8,6 +8,8 @@
 #include "scene.hpp"
 
 #include <memory>
+#include <random>
+#include <cstddef>
 
 using namespace rendering_engine;
 
@@ -28,6 +30,20 @@ public:
 	void Initialize() override;
 	void Update(float deltaTime) override;
 
+    void RequestCircleSpawn();
+    const glm::vec2& GetSimulationHalfExtent() const;
+
+private:
+    void UpdateSimulationBounds();
+    void SpawnPendingCircles();
+    void SpawnCircle();
+
+private:
+    glm::vec2 mSimulationHalfExtent{ 0.0f };
+    std::mt19937 mRandomGenerator{ 42U };
+    std::size_t mPendingSpawns = 0;
+    static constexpr std::size_t sCircleCount = 32;
+    static constexpr float sCircleSpeed = 100.0f;
 };
 
 } //application

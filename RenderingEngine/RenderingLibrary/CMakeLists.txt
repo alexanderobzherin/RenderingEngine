@@ -64,6 +64,7 @@ set(HEADER_FILES
 	${PROJECT_SOURCE_DIR}/Include/quad_2d.hpp
 	${PROJECT_SOURCE_DIR}/Include/sprite_2d.hpp
 	${PROJECT_SOURCE_DIR}/Include/rectangle_2d.hpp
+	${PROJECT_SOURCE_DIR}/Include/circle_2d.hpp
 	${PROJECT_SOURCE_DIR}/Include/static_mesh.hpp
 	
 	# Text rendering system
@@ -118,6 +119,7 @@ set(HEADER_FILES
 	${PROJECT_SOURCE_DIR}/Include/physical_geometry_definitions.hpp
 	${PROJECT_SOURCE_DIR}/Include/physical_geometry_2d.hpp
 	${PROJECT_SOURCE_DIR}/Include/rectangle_physical_geometry_2d.hpp
+	${PROJECT_SOURCE_DIR}/Include/circle_physical_geometry_2d.hpp
 	${PROJECT_SOURCE_DIR}/Include/physical_geometry_factory_2d.hpp
 	${PROJECT_SOURCE_DIR}/Include/collision_world_2d.hpp
 )
@@ -165,6 +167,7 @@ set(SRC_FILES
 	${PROJECT_SOURCE_DIR}/Source/quad_2d.cpp
 	${PROJECT_SOURCE_DIR}/Source/sprite_2d.cpp
 	${PROJECT_SOURCE_DIR}/Source/rectangle_2d.cpp
+	${PROJECT_SOURCE_DIR}/Source/circle_2d.cpp
 	${PROJECT_SOURCE_DIR}/Source/static_mesh.cpp
 
 	# Text rendering system
@@ -208,6 +211,7 @@ set(SRC_FILES
 	# Physics
 	${PROJECT_SOURCE_DIR}/Source/physical_geometry_2d.cpp
 	${PROJECT_SOURCE_DIR}/Source/rectangle_physical_geometry_2d.cpp
+	${PROJECT_SOURCE_DIR}/Source/circle_physical_geometry_2d.cpp
 	${PROJECT_SOURCE_DIR}/Source/physical_geometry_factory_2d.cpp
 	${PROJECT_SOURCE_DIR}/Source/collision_world_2d.cpp
 	)
