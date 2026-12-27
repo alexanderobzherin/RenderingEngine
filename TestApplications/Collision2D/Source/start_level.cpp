@@ -6,6 +6,7 @@
 #include "static_mesh.hpp"
 #include "quad_2d.hpp"
 #include "circle_actor.hpp"
+#include "rectangle_actor.hpp"
 
 #include <glm/gtc/constants.hpp>
 #include <cmath>
@@ -25,6 +26,11 @@ StartLevel::~StartLevel() = default;
 void StartLevel::Initialize()
 {
 	Scene::Initialize();
+
+	auto* rectangleActor1 = SpawnActor2D<RectangleActor>();
+	rectangleActor1->SetPosition({-100.0f, 0.0f});
+	auto* rectangleActor2 = SpawnActor2D<RectangleActor>();
+	rectangleActor2->SetPosition({100.0f, 0.0f });
 
 	SetBackgroundColor(glm::vec3(0.02f, 0.03f, 0.06f));
 	UpdateSimulationBounds();
