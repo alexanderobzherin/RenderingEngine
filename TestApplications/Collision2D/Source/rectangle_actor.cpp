@@ -26,6 +26,7 @@ void RectangleActor::Initialize()
 	rectangleProp.size = { 50.0f, 50.0f };
 	rectangleProp.color = glm::vec4(0.45f, 0.78f, 0.96f, 1.0f);
 	rectangleProp.physical.collisionEnabled = true;
+	rectangleProp.physical.overlapEnabled = true;
 	rectangleProp.physical.geometryType = PhysicalGeometryType::Rectangle;
 	rectangleProp.physical.mobility = Mobility::Static;
 

@@ -11,12 +11,14 @@
 
 #include <glm/glm.hpp>
 #include <vector>
+#include <functional>
 
 namespace rendering_engine
 {
 
 class PhysicalGeometry2D;
-
+class CirclePhysicalGeometry2D;
+class RectanglePhysicalGeometry2D;
 /**
  * @brief Scene-level registry and query system for 2D physical geometry.
  *
@@ -43,7 +45,6 @@ public:
      * @param geometry Geometry to unregister.
      */
     void Unregister(PhysicalGeometry2D* geometry);
-
     /**
      * @brief Returns all registered geometry containing
      *        the specified world-space point.
@@ -53,8 +54,7 @@ public:
      * @param worldPoint Point to test in world coordinates.
      * @return All geometries containing the specified point.
      */
-    std::vector<PointHitResult2D> QueryPoint(const glm::vec2& worldPoint) const;
-
+    std::vector<HitResult2D> QueryPoint(const glm::vec2& worldPoint) const;
     /**
      * @brief Returns the first registered geometry containing
      *        the specified world-space point.
@@ -101,10 +101,64 @@ public:
      * @return Total geometry count.
      */
     std::size_t GetTotalCount() const;
+    /**
+     * @brief Tests two physical geometries for intersection.
+     *
+     * The hit result is expressed from the perspective
+     * of geometryA.
+     *
+     * @param source Geometry initiating the query.
+     * @param target Geometry being tested.
+     * @param hit Result of the collision test.
+     * @return True if an intersection is detected.
+     */
+    bool TestCollision(PhysicalGeometry2D& source, PhysicalGeometry2D& target, HitResult2D& hit) const;
+    /**
+     * @brief Checks whether two geometries were overlapping
+     * during the most recent collision detection pass.
+     */
+    bool IsOverlapping(PhysicalGeometry2D* source, PhysicalGeometry2D* target) const;
 
+    void TestCollisions();
+
+private:
+    static bool TestCircleCircle(const CirclePhysicalGeometry2D& source, const CirclePhysicalGeometry2D& target, HitResult2D& hit);
+    static bool TestCircleRectangle(const CirclePhysicalGeometry2D& source, const RectanglePhysicalGeometry2D& target, HitResult2D& hit);
+    static bool TestRectangleCircle(const RectanglePhysicalGeometry2D& source, const CirclePhysicalGeometry2D& target, HitResult2D& hit);
+    static bool TestRectangleRectangle(const RectanglePhysicalGeometry2D& source, const RectanglePhysicalGeometry2D& target, HitResult2D& hit);
+    
+    static void NotifyCollisionBegin(PhysicalGeometry2D& source, const HitResult2D& hit);
+
+    struct CollisionPair
+    {
+        PhysicalGeometry2D* first = nullptr;
+        PhysicalGeometry2D* second = nullptr;
+
+        bool operator<(const CollisionPair& other) const
+        {
+            const std::less<PhysicalGeometry2D*> less;
+            if (first != other.first)
+            {
+                return less(first, other.first);
+            }
+            return less(second, other.second);
+        }
+    };
+    static CollisionPair MakeCollisionPair(PhysicalGeometry2D* first, PhysicalGeometry2D* second);
+    
 private:
     std::vector<PhysicalGeometry2D*> mStaticGeometry;
     std::vector<PhysicalGeometry2D*> mMovableGeometry;
+
+    struct PendingCollision
+    {
+        PhysicalGeometry2D* source = nullptr;
+        HitResult2D hit;
+    };
+
+    std::vector<CollisionPair> mOverlappingPairs;
+    std::vector<CollisionPair> mNextOverlappingPairs;
+    std::vector<PendingCollision> mPendingCollisionBegins;
 };
 
 } // namespace rendering_engine

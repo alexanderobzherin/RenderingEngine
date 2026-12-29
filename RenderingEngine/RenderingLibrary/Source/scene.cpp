@@ -136,6 +136,8 @@ void Scene::Update(float deltaTime)
 	}
 
 	FlushDestroyed();
+
+	mCollisionWorld2D.TestCollisions();
 }
 
 void Scene::Draw()
@@ -353,7 +355,7 @@ const CollisionWorld2D& Scene::GetCollisionWorld2D() const
 	return mCollisionWorld2D;
 }
 
-std::vector<PointHitResult2D> Scene::QueryPoint2D(
+std::vector<HitResult2D> Scene::QueryPoint2D(
 	const glm::vec2& worldPoint) const
 {
 	return mCollisionWorld2D.QueryPoint(worldPoint);

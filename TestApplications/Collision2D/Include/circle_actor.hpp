@@ -12,6 +12,7 @@ using namespace rendering_engine;
 namespace rendering_engine
 {
 class Circle2D;
+struct HitResult2D;
 }
 
 namespace application
@@ -35,10 +36,10 @@ private:
     void OnPressed();
     void UpdateMovement(float deltaTime);
     void UpdateColor();
+    void OnCollisionBegin(const HitResult2D& hitResult);
 
 private:
     Circle2D* mCircle = nullptr;
-    glm::vec2 mVelocity{ 0.0f };
     bool bIsExpiring = false;
     float mExpirationStartTime = 0.0f;
     static constexpr float sExpirationDuration = 3.0f;

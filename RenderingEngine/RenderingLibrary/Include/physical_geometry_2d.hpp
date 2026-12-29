@@ -9,6 +9,7 @@
 #include "physical_geometry_definitions.hpp"
 
 #include <glm/glm.hpp>
+#include <functional>
 
 namespace rendering_engine
 {
@@ -22,6 +23,7 @@ class SceneComponent2D;
  */
 class RE_API PhysicalGeometry2D
 {
+friend class CollisionWorld2D;
 public:
     /**
      * @brief Constructs a physical geometry associated with a scene component.
@@ -60,9 +62,56 @@ public:
      */
     SceneComponent2D& GetTransform() const;
 
+    const PhysicalState2D& GetPhysicalState() const
+    {
+        return mPhysicalState;
+    }
+
+    void SetPhysicalState(const PhysicalState2D& state)
+    {
+        mPhysicalState = state;
+    }
+
+    /// World-space linear velocity in units per second.
+    const glm::vec2& GetLinearVelocity() const
+    {
+        return mPhysicalState.linearVelocity;
+    }
+
+    void SetLinearVelocity(const glm::vec2& velocity)
+    {
+        mPhysicalState.linearVelocity = velocity;
+    }
+
+    /// Angular velocity in radians per second.
+    float GetAngularVelocity() const
+    {
+        return mPhysicalState.angularVelocity;
+    }
+
+    void SetAngularVelocity(float velocity)
+    {
+        mPhysicalState.angularVelocity = velocity;
+    }
+
+    /*
+    Callbacks must not immediately delete or replace physical geometries, 
+    modify collision-world registration or recursively invoke collision processing.
+    */
+    void RegisterCollisionBeginEvent(std::function<void(const HitResult2D&)> onCollisionBegin);
+    void RegisterCollisionEndEvent(std::function<void(const PhysicalGeometry2D&)> onCollisionEnd);
+
+protected:
+    void NotifyCollisionBegin(const HitResult2D& hitResult);
+    void NotifyCollisionEnd(const PhysicalGeometry2D& geometry);
+
 protected:
     SceneComponent2D& mTransform;
-    PhysicalProperties2D mProperties;
+    const PhysicalProperties2D mProperties;
+    PhysicalState2D mPhysicalState;
+    std::function<void(const HitResult2D&)> mOnCollisionBegin{nullptr};
+    std::function<void(const PhysicalGeometry2D&)> mOnCollisionEnd{nullptr};
+
 };
 
 } // namespace rendering_engine

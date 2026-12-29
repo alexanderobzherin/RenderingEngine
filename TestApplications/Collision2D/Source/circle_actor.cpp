@@ -26,6 +26,7 @@ void CircleActor::Initialize()
     properties.outlineColor = glm::vec4(1.0f);
     properties.outlineThickness = 2.0f;
     properties.physical.collisionEnabled = true;
+    properties.physical.overlapEnabled = true;
     properties.physical.geometryType = PhysicalGeometryType::Circle;
     properties.physical.mobility = Mobility::Movable;
 
@@ -41,11 +42,18 @@ void CircleActor::Initialize()
     GetScene().GetInteractionRouter2D().RegisterTarget(
         mCircle->GetPhysicalGeometry(),
         callbacks);
+    
+    mCircle->GetPhysicalGeometry()->RegisterCollisionBeginEvent([this](const HitResult2D& hitResult) {OnCollisionBegin(hitResult);});
 }
 
 void CircleActor::Update(float deltaTime)
 {
 	Actor2D::Update(deltaTime);
+
+    if (IsPendingDestroy())
+    {
+        return;
+    }
 
     UpdateMovement(deltaTime);
     UpdateColor();
@@ -53,12 +61,12 @@ void CircleActor::Update(float deltaTime)
 
 void CircleActor::SetVelocity(const glm::vec2& velocity)
 {
-    mVelocity = velocity;
+    mCircle->GetPhysicalGeometry()->SetLinearVelocity(velocity);
 }
 
 const glm::vec2& CircleActor::GetVelocity() const
 {
-    return mVelocity;
+    return mCircle->GetPhysicalGeometry()->GetLinearVelocity();
 }
 
 void CircleActor::OnLifetimeIsOver()
@@ -75,7 +83,7 @@ void CircleActor::OnPressed()
     }
 
     bIsExpiring = true;
-    mVelocity = glm::vec2(0.0f);
+    SetVelocity(glm::vec2(0.0f));
     mExpirationStartTime = GetTimeElapsed();
     mLifetime = mExpirationStartTime + sExpirationDuration;
     mCircle->SetColor(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
@@ -91,32 +99,34 @@ void CircleActor::UpdateMovement(float deltaTime)
         return;
     }
 
+    glm::vec2 velocity = GetVelocity();
     const glm::vec2 limit = halfExtent - glm::vec2(sRadius);
-    glm::vec2 position = GetPosition() + mVelocity * deltaTime;
+    glm::vec2 newPosition = GetPosition() + velocity * deltaTime;
 
-    if (position.x < -limit.x)
+    if (newPosition.x < -limit.x)
     {
-        position.x = -limit.x;
-        mVelocity.x = std::abs(mVelocity.x);
+        newPosition.x = -limit.x;
+        velocity.x = std::abs(velocity.x);
     }
-    else if (position.x > limit.x)
+    else if (newPosition.x > limit.x)
     {
-        position.x = limit.x;
-        mVelocity.x = -std::abs(mVelocity.x);
-    }
-
-    if (position.y < -limit.y)
-    {
-        position.y = -limit.y;
-        mVelocity.y = std::abs(mVelocity.y);
-    }
-    else if (position.y > limit.y)
-    {
-        position.y = limit.y;
-        mVelocity.y = -std::abs(mVelocity.y);
+        newPosition.x = limit.x;
+        velocity.x = -std::abs(velocity.x);
     }
 
-    SetPosition(position);
+    if (newPosition.y < -limit.y)
+    {
+        newPosition.y = -limit.y;
+        velocity.y = std::abs(velocity.y);
+    }
+    else if (newPosition.y > limit.y)
+    {
+        newPosition.y = limit.y;
+        velocity.y = -std::abs(velocity.y);
+    }
+
+    SetVelocity(velocity);
+    SetPosition(newPosition);
 }
 
 void CircleActor::UpdateColor()
@@ -134,6 +144,11 @@ void CircleActor::UpdateColor()
     const glm::vec4 red(1.0f, 0.0f, 0.0f, 1.0f);
     const glm::vec4 white(1.0f);
     mCircle->SetColor(glm::mix(red, white, progress));
+}
+
+void CircleActor::OnCollisionBegin(const HitResult2D& hitResult)
+{
+    // Adjust velocity and position based on hit result
 }
 
 } // namespace application

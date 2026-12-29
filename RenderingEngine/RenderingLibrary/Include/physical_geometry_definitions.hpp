@@ -37,18 +37,31 @@ struct PhysicalProperties2D
     PhysicalGeometryType geometryType = PhysicalGeometryType::Rectangle;
     /// Defines whether the geometry is static or movable.
     Mobility mobility = Mobility::Static;
+    /// Enables participation in automatic geometry overlap detection.
+    /// Applies to both static and movable geometries.
+    bool overlapEnabled = false;
+};
+
+struct PhysicalState2D
+{
+    glm::vec2 linearVelocity{ 0.0f };
+    float angularVelocity = 0.0f;
 };
 
 class PhysicalGeometry2D;
 /**
- * @brief Result of a point hit test against 2D physical geometry.
+ * @brief Result of a two-dimensional geometrical query.
  */
-struct PointHitResult2D
+struct HitResult2D
 {
-    /// Geometry that was hit, or nullptr if no hit occurred.
+    /// Physical geometry that was hit.
     PhysicalGeometry2D* geometry = nullptr;
-    /// Tested point in world coordinates.
-    glm::vec2 worldPoint{0.0f};
+    /// Query or representative contact point in world coordinates.
+    glm::vec2 worldPoint{ 0.0f };
+    /// World-space contact normal, if applicable.
+    glm::vec2 normal{ 0.0f };
+    /// Separation distance along the contact normal, if applicable.
+    float penetrationDepth = 0.0f;
 };
 
 } // namespace rendering_engine

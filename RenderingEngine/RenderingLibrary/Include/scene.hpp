@@ -148,7 +148,7 @@ public:
 	 * @param worldPoint Point to test in world coordinates.
 	 * @return All matching geometries.
 	 */
-	std::vector<PointHitResult2D> QueryPoint2D(const glm::vec2& worldPoint) const;
+	std::vector<HitResult2D> QueryPoint2D(const glm::vec2& worldPoint) const;
 	/**
 	 * @brief Returns the current application screen settings.
 	 *

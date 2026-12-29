@@ -1,8 +1,14 @@
 
 #include "collision_world_2d.hpp"
 #include "physical_geometry_2d.hpp"
+#include "circle_physical_geometry_2d.hpp"
+#include "rectangle_physical_geometry_2d.hpp"
+#include "scene_component_2d.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
+#include <utility>
 
 namespace rendering_engine
 {
@@ -53,12 +59,29 @@ void CollisionWorld2D::Unregister(PhysicalGeometry2D* geometry)
 
     removeGeometry(mStaticGeometry);
     removeGeometry(mMovableGeometry);
+
+    const auto removePairs = [geometry](std::vector<CollisionPair>& pairs)
+    {
+        pairs.erase(
+            std::remove_if(
+                pairs.begin(),
+                pairs.end(),
+                [geometry](const CollisionPair& pair)
+                {
+                    return pair.first == geometry ||
+                        pair.second == geometry;
+                }),
+            pairs.end());
+    };
+
+    removePairs(mOverlappingPairs);
+    removePairs(mNextOverlappingPairs);
 }
 
-std::vector<PointHitResult2D>
+std::vector<HitResult2D>
 CollisionWorld2D::QueryPoint(const glm::vec2& worldPoint) const
 {
-    std::vector<PointHitResult2D> results;
+    std::vector<HitResult2D> results;
 
     const auto collect =[&results, &worldPoint](const std::vector<PhysicalGeometry2D*>& collection)
     {
@@ -78,8 +101,7 @@ CollisionWorld2D::QueryPoint(const glm::vec2& worldPoint) const
 }
 
 PhysicalGeometry2D*
-CollisionWorld2D::QueryFirstPoint(
-    const glm::vec2& worldPoint) const
+CollisionWorld2D::QueryFirstPoint(const glm::vec2& worldPoint) const
 {
     // Registry order is not visual stacking order.
     // Use QueryPoint() and an appropriate selection policy
@@ -106,8 +128,7 @@ CollisionWorld2D::QueryFirstPoint(
     return findFirst(mMovableGeometry);
 }
 
-bool CollisionWorld2D::IsRegistered(
-    const PhysicalGeometry2D* geometry) const
+bool CollisionWorld2D::IsRegistered(const PhysicalGeometry2D* geometry) const
 {
     const auto contains = [geometry](const std::vector<PhysicalGeometry2D*>& collection)
     {
@@ -117,14 +138,17 @@ bool CollisionWorld2D::IsRegistered(
             geometry) != collection.end();
     };
 
-    return contains(mStaticGeometry) ||
-           contains(mMovableGeometry);
+    return contains(mStaticGeometry) || contains(mMovableGeometry);
 }
 
 void CollisionWorld2D::Clear()
 {
     mStaticGeometry.clear();
     mMovableGeometry.clear();
+
+    mOverlappingPairs.clear();
+    mNextOverlappingPairs.clear();
+    mPendingCollisionBegins.clear();
 }
 
 std::size_t CollisionWorld2D::GetStaticCount() const
@@ -140,6 +164,214 @@ std::size_t CollisionWorld2D::GetMovableCount() const
 std::size_t CollisionWorld2D::GetTotalCount() const
 {
     return GetStaticCount() + GetMovableCount();
+}
+
+bool CollisionWorld2D::TestCollision(PhysicalGeometry2D& source, PhysicalGeometry2D& target, HitResult2D& hit) const
+{
+    hit = HitResult2D{};
+
+    if (&source == &target)
+    {
+        return false;
+    }
+
+    if (!source.GetProperties().collisionEnabled || !target.GetProperties().collisionEnabled)
+    {
+        return false;
+    }
+
+    const auto sourceType = source.GetType();
+    const auto targetType = target.GetType();
+
+    if (sourceType == PhysicalGeometryType::Circle)
+    {
+        if (targetType == PhysicalGeometryType::Circle)
+        {
+            const auto& circleA = static_cast<const CirclePhysicalGeometry2D&>(source);
+            const auto& circleB = static_cast<const CirclePhysicalGeometry2D&>(target);
+
+            if (TestCircleCircle(circleA, circleB, hit))
+            {
+                hit.geometry = &target;
+                return true;
+            }
+        }
+        if (targetType == PhysicalGeometryType::Rectangle)
+        {
+            const auto& circle = static_cast<const CirclePhysicalGeometry2D&>(source);
+            const auto& rectangle = static_cast<const RectanglePhysicalGeometry2D&>(target);
+
+            if (TestCircleRectangle(circle, rectangle, hit))
+            {
+                hit.geometry = &target;
+                return true;
+            }
+        }
+    }
+
+    if (sourceType == PhysicalGeometryType::Rectangle)
+    {
+        if (targetType == PhysicalGeometryType::Circle)
+        {
+            const auto& rectangle = static_cast<const RectanglePhysicalGeometry2D&>(source);
+            const auto& circle = static_cast<const CirclePhysicalGeometry2D&>(target);
+
+            if (TestRectangleCircle(rectangle, circle, hit))
+            {
+                hit.geometry = &target;
+                return true;
+            }
+        }
+        if (targetType == PhysicalGeometryType::Rectangle)
+        {
+            const auto& rectangleA = static_cast<const RectanglePhysicalGeometry2D&>(source);
+            const auto& rectangleB = static_cast<const RectanglePhysicalGeometry2D&>(target);
+
+            if (TestRectangleRectangle(rectangleA, rectangleB, hit))
+            {
+                hit.geometry = &target;
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+bool CollisionWorld2D::IsOverlapping(PhysicalGeometry2D* source, PhysicalGeometry2D* target) const
+{
+    if (!source || !target || source == target)
+    {
+        return false;
+    }
+    const auto pair = MakeCollisionPair(source, target);
+    return std::binary_search(mOverlappingPairs.begin(), mOverlappingPairs.end(), pair);
+}
+
+void CollisionWorld2D::TestCollisions()
+{
+    mNextOverlappingPairs.clear();
+    mPendingCollisionBegins.clear();
+
+    const auto collectCollision = [this](PhysicalGeometry2D* source, PhysicalGeometry2D* target)
+    {
+        if (!target->GetProperties().overlapEnabled)
+        {
+            return;
+        }
+
+        HitResult2D hit;
+        if (!TestCollision(*source, *target, hit))
+        {
+            return;
+        }
+
+        const auto pair = MakeCollisionPair(source, target);
+        mNextOverlappingPairs.push_back(pair);
+
+        if (!std::binary_search(mOverlappingPairs.begin(), mOverlappingPairs.end(), pair))
+        {
+            mPendingCollisionBegins.push_back({ source, hit });
+        }
+    };
+
+    for (std::size_t sourceIndex = 0U; sourceIndex < mMovableGeometry.size(); ++sourceIndex)
+    {
+        auto* source = mMovableGeometry[sourceIndex];
+        if (!source->GetProperties().overlapEnabled)
+        {
+            continue;
+        }
+
+        // Movable against movable.
+        for (std::size_t targetIndex = sourceIndex + 1U;
+            targetIndex < mMovableGeometry.size();
+            ++targetIndex)
+        {
+            collectCollision(source, mMovableGeometry[targetIndex]);
+        }
+
+        // Movable against static.
+        for (auto* target : mStaticGeometry)
+        {
+            collectCollision(source, target);
+        }
+    }
+
+    std::sort(mNextOverlappingPairs.begin(), mNextOverlappingPairs.end());
+
+    // Publish the current overlap state before notifications.
+    // mNextOverlappingPairs now contains the previous state.
+    mOverlappingPairs.swap(mNextOverlappingPairs);
+
+    // Notify participants about newly established overlaps.
+    for (const auto& pending : mPendingCollisionBegins)
+    {
+        NotifyCollisionBegin(*pending.source, pending.hit);
+    }
+
+    // Notify participants about ended overlaps.
+    for (const auto& pair : mNextOverlappingPairs)
+    {
+        if (!std::binary_search(mOverlappingPairs.begin(), mOverlappingPairs.end(), pair))
+        {
+            pair.first->NotifyCollisionEnd(*pair.second);
+            pair.second->NotifyCollisionEnd(*pair.first);
+        }
+    }
+
+    mNextOverlappingPairs.clear();
+    mPendingCollisionBegins.clear();
+}
+
+bool CollisionWorld2D::TestCircleCircle(const CirclePhysicalGeometry2D& source, const CirclePhysicalGeometry2D& target, HitResult2D& hit)
+{
+    return false;
+}
+
+bool CollisionWorld2D::TestCircleRectangle(const CirclePhysicalGeometry2D& source, const RectanglePhysicalGeometry2D& target, HitResult2D& hit)
+{
+    return false;
+}
+
+bool CollisionWorld2D::TestRectangleCircle(const RectanglePhysicalGeometry2D& source, const CirclePhysicalGeometry2D& target, HitResult2D& hit)
+{
+    if (!TestCircleRectangle(target, source, hit))
+    {
+        return false;
+    }
+
+    hit.normal = -hit.normal;
+
+    return true;
+}
+
+bool CollisionWorld2D::TestRectangleRectangle(const RectanglePhysicalGeometry2D& source, const RectanglePhysicalGeometry2D& target, HitResult2D& hit)
+{
+    return false;
+}
+
+void CollisionWorld2D::NotifyCollisionBegin(PhysicalGeometry2D& source, const HitResult2D& hit)
+{
+    HitResult2D reversedHit = hit;
+
+    reversedHit.geometry = &source;
+    reversedHit.normal = -hit.normal;
+
+    source.NotifyCollisionBegin(hit);
+    hit.geometry->NotifyCollisionBegin(reversedHit);
+}
+
+CollisionWorld2D::CollisionPair CollisionWorld2D::MakeCollisionPair(PhysicalGeometry2D* first, PhysicalGeometry2D* second)
+{
+    const std::less<PhysicalGeometry2D*> less;
+
+    if (less(second, first))
+    {
+        std::swap(first, second);
+    }
+
+    return { first, second };
 }
 
 } // namespace rendering_engine
