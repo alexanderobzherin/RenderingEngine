@@ -62,6 +62,12 @@ struct HitResult2D
     glm::vec2 normal{ 0.0f };
     /// Separation distance along the contact normal, if applicable.
     float penetrationDepth = 0.0f;
+    /// Physical state of the source at the time of collision detection.
+    /// Applicable to geometry-pair collision queries.
+    PhysicalState2D sourceState{};
+    /// Physical state of the target at the time of collision detection.
+    /// Applicable to geometry-pair collision queries.
+    PhysicalState2D targetState{};
 };
 
 } // namespace rendering_engine

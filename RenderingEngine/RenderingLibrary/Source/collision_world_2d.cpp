@@ -193,6 +193,10 @@ bool CollisionWorld2D::TestCollision(PhysicalGeometry2D& source, PhysicalGeometr
             if (TestCircleCircle(circleA, circleB, hit))
             {
                 hit.geometry = &target;
+
+                hit.sourceState = source.GetPhysicalState();
+                hit.targetState = target.GetPhysicalState();
+
                 return true;
             }
         }
@@ -204,6 +208,10 @@ bool CollisionWorld2D::TestCollision(PhysicalGeometry2D& source, PhysicalGeometr
             if (TestCircleRectangle(circle, rectangle, hit))
             {
                 hit.geometry = &target;
+
+                hit.sourceState = source.GetPhysicalState();
+                hit.targetState = target.GetPhysicalState();
+
                 return true;
             }
         }
@@ -219,6 +227,10 @@ bool CollisionWorld2D::TestCollision(PhysicalGeometry2D& source, PhysicalGeometr
             if (TestRectangleCircle(rectangle, circle, hit))
             {
                 hit.geometry = &target;
+
+                hit.sourceState = source.GetPhysicalState();
+                hit.targetState = target.GetPhysicalState();
+
                 return true;
             }
         }
@@ -230,6 +242,10 @@ bool CollisionWorld2D::TestCollision(PhysicalGeometry2D& source, PhysicalGeometr
             if (TestRectangleRectangle(rectangleA, rectangleB, hit))
             {
                 hit.geometry = &target;
+
+                hit.sourceState = source.GetPhysicalState();
+                hit.targetState = target.GetPhysicalState();
+
                 return true;
             }
         }
@@ -326,7 +342,51 @@ void CollisionWorld2D::TestCollisions()
 
 bool CollisionWorld2D::TestCircleCircle(const CirclePhysicalGeometry2D& source, const CirclePhysicalGeometry2D& target, HitResult2D& hit)
 {
-    return false;
+    glm::vec2 sourceCenter;
+    glm::vec2 targetCenter;
+
+    float sourceRadius = 0.0f;
+    float targetRadius = 0.0f;
+
+    if (!source.TryGetWorldCircle(sourceCenter, sourceRadius) ||
+        !target.TryGetWorldCircle(targetCenter, targetRadius))
+    {
+        return false;
+    }
+
+    const glm::vec2 delta = sourceCenter - targetCenter;
+
+    const float distanceSquared = glm::dot(delta, delta);
+    const float radiusSum = sourceRadius + targetRadius;
+    const float radiusSumSquared = radiusSum * radiusSum;
+
+    if (!std::isfinite(distanceSquared) ||
+        !std::isfinite(radiusSumSquared) ||
+        distanceSquared > radiusSumSquared)
+    {
+        return false;
+    }
+
+    const float distance = std::sqrt(distanceSquared);
+
+    if (distance > 0.0f)
+    {
+        hit.normal = delta / distance;
+    }
+    else
+    {
+        // Coincident centers have no unique contact normal.
+        // Preserve opposite normals for reversed queries.
+        const std::less<const PhysicalGeometry2D*> less;
+        hit.normal = less(&source, &target) ? glm::vec2(-1.0f, 0.0f) : glm::vec2(1.0f, 0.0f);
+    }
+
+    hit.penetrationDepth = std::max(0.0f, radiusSum - distance);
+    const glm::vec2 sourcePoint = sourceCenter - hit.normal * sourceRadius;
+    const glm::vec2 targetPoint = targetCenter + hit.normal * targetRadius;
+    hit.worldPoint = 0.5f * sourcePoint + 0.5f * targetPoint;
+
+    return true;
 }
 
 bool CollisionWorld2D::TestCircleRectangle(const CirclePhysicalGeometry2D& source, const RectanglePhysicalGeometry2D& target, HitResult2D& hit)
@@ -357,6 +417,8 @@ void CollisionWorld2D::NotifyCollisionBegin(PhysicalGeometry2D& source, const Hi
 
     reversedHit.geometry = &source;
     reversedHit.normal = -hit.normal;
+
+    std::swap(reversedHit.sourceState, reversedHit.targetState);
 
     source.NotifyCollisionBegin(hit);
     hit.geometry->NotifyCollisionBegin(reversedHit);

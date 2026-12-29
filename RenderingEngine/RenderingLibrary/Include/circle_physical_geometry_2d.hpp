@@ -29,6 +29,18 @@ public:
 
     float GetLocalRadius() const;
 
+    /**
+     * @brief Obtains the world-space representation of the circle.
+     *
+     * Supports uniform scaling and rotation.
+     * Non-uniform scaling and shear are not supported.
+     *
+     * @param center Circle center in world coordinates.
+     * @param radius Circle radius in world units.
+     * @return True if a valid world-space circle can be obtained.
+     */
+    bool TryGetWorldCircle(glm::vec2& center, float& radius) const;
+
 private:
     float mLocalRadius;
 };

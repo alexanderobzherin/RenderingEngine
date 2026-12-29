@@ -5,6 +5,7 @@
 #include "physical_geometry_2d.hpp"
 #include "physical_geometry_factory_2d.hpp"
 #include "rectangle_physical_geometry_2d.hpp"
+#include "circle_physical_geometry_2d.hpp"
 #include "scene_component_2d.hpp"
 
 #include <glm/glm.hpp>
@@ -22,8 +23,7 @@ PhysicalProperties2D EnabledRectangleProperties()
 {
     PhysicalProperties2D properties;
     properties.collisionEnabled = true;
-    properties.geometryType =
-        PhysicalGeometryType::Rectangle;
+    properties.geometryType = PhysicalGeometryType::Rectangle;
     return properties;
 }
 
@@ -69,12 +69,55 @@ TEST(PhysicalGeometry2D, FactoryCreatesRectangle)
     EXPECT_EQ(&geometry->GetTransform(), &transform);
 }
 
-TEST(PhysicalGeometry2D, FactoryRejectsUnsupportedTypes)
+TEST(PhysicalGeometry2D, FactoryCreatesCircle)
+{
+    SceneComponent2D transform;
+    auto properties = EnabledRectangleProperties();
+    properties.geometryType = PhysicalGeometryType::Circle;
+    auto geometry = PhysicalGeometryFactory2D::Create(transform, properties, { 20.0f, 20.0f });
+
+    ASSERT_NE(geometry, nullptr);
+    ASSERT_EQ(geometry->GetType(), PhysicalGeometryType::Circle);
+
+    EXPECT_TRUE(geometry->GetProperties().collisionEnabled);
+    EXPECT_EQ(&geometry->GetTransform(), &transform);
+
+    const auto* circle = dynamic_cast<const CirclePhysicalGeometry2D*>(geometry.get());
+
+    ASSERT_NE(circle, nullptr);
+    EXPECT_FLOAT_EQ(circle->GetLocalRadius(), 10.0f);
+}
+
+TEST(PhysicalGeometry2D, FactoryRejectsInvalidCircleDimensions)
 {
     SceneComponent2D transform;
     auto properties = EnabledRectangleProperties();
 
     properties.geometryType = PhysicalGeometryType::Circle;
+
+    EXPECT_THROW(
+        PhysicalGeometryFactory2D::Create(transform, properties, { 10.0f, 20.0f }),
+        std::invalid_argument);
+    EXPECT_THROW(
+        PhysicalGeometryFactory2D::Create(transform, properties, { 0.0f, 0.0f }),
+        std::invalid_argument);
+    EXPECT_THROW(
+        PhysicalGeometryFactory2D::Create(transform, properties, { -10.0f, -10.0f }),
+        std::invalid_argument);
+
+    const float infinity = std::numeric_limits<float>::infinity();
+
+    EXPECT_THROW(
+        PhysicalGeometryFactory2D::Create(transform, properties, { infinity, infinity }),
+        std::invalid_argument);
+}
+
+TEST(PhysicalGeometry2D, FactoryRejectsUnsupportedTypes)
+{
+    SceneComponent2D transform;
+    auto properties = EnabledRectangleProperties();
+
+    properties.geometryType = PhysicalGeometryType::Polygon;
 
     EXPECT_THROW(
         PhysicalGeometryFactory2D::Create(
@@ -297,27 +340,20 @@ TEST(RectanglePhysicalGeometry2D, RejectsInvalidDimensions)
             transform, properties, {10.0f, -1.0f}),
         std::invalid_argument);
 
-    const float nan =
-        std::numeric_limits<float>::quiet_NaN();
+    const float nan = std::numeric_limits<float>::quiet_NaN();
 
     EXPECT_THROW(
-        RectanglePhysicalGeometry2D(
-            transform, properties, {nan, 10.0f}),
+        RectanglePhysicalGeometry2D(transform, properties, {nan, 10.0f}),
         std::invalid_argument);
 }
 
 TEST(RectanglePhysicalGeometry2D, RejectsNonFiniteQuery)
 {
     SceneComponent2D transform;
+    RectanglePhysicalGeometry2D geometry(transform, EnabledRectangleProperties());
 
-    RectanglePhysicalGeometry2D geometry(
-        transform, EnabledRectangleProperties());
-
-    const float nan =
-        std::numeric_limits<float>::quiet_NaN();
-
-    const float infinity =
-        std::numeric_limits<float>::infinity();
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float infinity = std::numeric_limits<float>::infinity();
 
     EXPECT_FALSE(geometry.ContainsPoint({nan, 0.0f}));
     EXPECT_FALSE(geometry.ContainsPoint({0.0f, infinity}));

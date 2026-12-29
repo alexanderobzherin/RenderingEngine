@@ -148,7 +148,34 @@ void CircleActor::UpdateColor()
 
 void CircleActor::OnCollisionBegin(const HitResult2D& hitResult)
 {
-    // Adjust velocity and position based on hit result
+    if (IsPendingDestroy() || !hitResult.geometry)
+    {
+        return;
+    }
+
+    const glm::vec2& sourceVelocity = hitResult.sourceState.linearVelocity;
+    const glm::vec2& targetVelocity = hitResult.targetState.linearVelocity;
+    const glm::vec2& normal = hitResult.normal;
+
+    if (hitResult.geometry->GetProperties().mobility == Mobility::Static)
+    {
+        const float normalVelocity = glm::dot(sourceVelocity, normal);
+
+        if (normalVelocity < 0.0f)
+        {
+            SetVelocity(GetVelocity() - 2.0f * normalVelocity * normal);
+        }
+
+        return;
+    }
+
+    const glm::vec2 relativeVelocity = sourceVelocity - targetVelocity;
+    const float normalVelocity = glm::dot(relativeVelocity, normal);
+
+    if (normalVelocity < 0.0f)
+    {
+        SetVelocity(GetVelocity() - normalVelocity * normal);
+    }
 }
 
 } // namespace application

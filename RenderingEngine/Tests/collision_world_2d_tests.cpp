@@ -3,6 +3,7 @@
 
 #include "collision_world_2d.hpp"
 #include "rectangle_physical_geometry_2d.hpp"
+#include "circle_physical_geometry_2d.hpp"
 #include "scene_component_2d.hpp"
 
 #include <glm/glm.hpp>
@@ -275,4 +276,78 @@ TEST(CollisionWorld2D, UnregisterUnknownGeometryIsSafe)
     world.Unregister(&rectangle);
 
     EXPECT_EQ(world.GetTotalCount(), 0u);
+}
+
+TEST(CollisionWorld2D, CollisionNotificationsPreservePhysicalState)
+{
+    SceneComponent2D sourceTransform;
+    SceneComponent2D targetTransform;
+
+    targetTransform.SetPosition({ 15.0f, 0.0f });
+
+    PhysicalProperties2D properties;
+    properties.collisionEnabled = true;
+    properties.overlapEnabled = true;
+    properties.geometryType = PhysicalGeometryType::Circle;
+    properties.mobility = Mobility::Movable;
+
+    CirclePhysicalGeometry2D source(sourceTransform, properties, 10.0f);
+    CirclePhysicalGeometry2D target(targetTransform, properties, 10.0f);
+
+    source.SetLinearVelocity({ 100.0f, 0.0f });
+    target.SetLinearVelocity({ -50.0f, 0.0f });
+
+    CollisionWorld2D world;
+
+    world.Register(&source);
+    world.Register(&target);
+
+    int sourceNotifications = 0;
+    int targetNotifications = 0;
+
+    source.RegisterCollisionBeginEvent(
+        [&](const HitResult2D& hit)
+        {
+            ++sourceNotifications;
+
+            EXPECT_EQ(hit.geometry, &target);
+
+            EXPECT_EQ(
+                hit.sourceState.linearVelocity,
+                glm::vec2(100.0f, 0.0f));
+
+            EXPECT_EQ(
+                hit.targetState.linearVelocity,
+                glm::vec2(-50.0f, 0.0f));
+
+            // Modify the live physical state.
+            source.SetLinearVelocity({ -50.0f, 0.0f });
+        });
+
+    target.RegisterCollisionBeginEvent(
+        [&](const HitResult2D& hit)
+        {
+            ++targetNotifications;
+
+            EXPECT_EQ(hit.geometry, &source);
+
+            EXPECT_EQ(
+                hit.sourceState.linearVelocity,
+                glm::vec2(-50.0f, 0.0f));
+
+            // Snapshot must retain the original value.
+            EXPECT_EQ(
+                hit.targetState.linearVelocity,
+                glm::vec2(100.0f, 0.0f));
+
+            // Live physical state has already changed.
+            EXPECT_EQ(
+                hit.geometry->GetLinearVelocity(),
+                glm::vec2(-50.0f, 0.0f));
+        });
+
+    world.TestCollisions();
+
+    EXPECT_EQ(sourceNotifications, 1);
+    EXPECT_EQ(targetNotifications, 1);
 }

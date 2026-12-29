@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <stdexcept>
+#include <algorithm>
 
 namespace rendering_engine
 {
@@ -52,6 +53,42 @@ PhysicalGeometryType CirclePhysicalGeometry2D::GetType() const
 float CirclePhysicalGeometry2D::GetLocalRadius() const
 {
     return mLocalRadius;
+}
+
+bool CirclePhysicalGeometry2D::TryGetWorldCircle(glm::vec2& center, float& radius) const
+{
+    const glm::mat4& worldMatrix = mTransform.GetWorldMatrix();
+    center = glm::vec2(worldMatrix[3]);
+    const glm::vec2 axisX(worldMatrix[0]);
+    const glm::vec2 axisY(worldMatrix[1]);
+
+    const float scaleXSquared = glm::dot(axisX, axisX);
+    const float scaleYSquared = glm::dot(axisY, axisY);
+
+    if (!std::isfinite(center.x) || !std::isfinite(center.y) ||
+        !std::isfinite(scaleXSquared) || !std::isfinite(scaleYSquared) ||
+        scaleXSquared <= 0.0f || scaleYSquared <= 0.0f)
+    {
+        return false;
+    }
+
+    constexpr float tolerance = 1e-5f;
+    const float maxScaleSquared = std::max(scaleXSquared, scaleYSquared);
+
+    // Reject non-uniform scaling.
+    if (std::abs(scaleXSquared - scaleYSquared) > tolerance * maxScaleSquared)
+    {
+        return false;
+    }
+
+    // Reject shear transformations.
+    if (std::abs(glm::dot(axisX, axisY)) > tolerance * maxScaleSquared)
+    {
+        return false;
+    }
+    radius = mLocalRadius * std::sqrt(scaleXSquared);
+
+    return std::isfinite(radius) && radius > 0.0f;
 }
 
 } // namespace rendering_engine
