@@ -9,6 +9,7 @@
 #include <cmath>
 #include <functional>
 #include <utility>
+#include <limits>
 
 namespace rendering_engine
 {
@@ -478,7 +479,138 @@ bool CollisionWorld2D::TestRectangleCircle(const RectanglePhysicalGeometry2D& so
 
 bool CollisionWorld2D::TestRectangleRectangle(const RectanglePhysicalGeometry2D& source, const RectanglePhysicalGeometry2D& target, HitResult2D& hit)
 {
-    return false;
+    // Use a consistent ordering to resolve ambiguous cases.
+    // Reversing the query must reverse the contact normal.
+    const std::less<const PhysicalGeometry2D*> less;
+
+    if (less(&target, &source))
+    {
+        if (!TestRectangleRectangle(target, source, hit))
+        {
+            return false;
+        }
+
+        hit.normal = -hit.normal;
+
+        return true;
+    }
+
+    glm::vec2 sourceCenter;
+    glm::vec2 sourceAxisX;
+    glm::vec2 sourceAxisY;
+    glm::vec2 sourceHalfExtent;
+
+    glm::vec2 targetCenter;
+    glm::vec2 targetAxisX;
+    glm::vec2 targetAxisY;
+    glm::vec2 targetHalfExtent;
+
+    if (!source.TryGetWorldRectangle(sourceCenter, sourceAxisX, sourceAxisY, sourceHalfExtent) ||
+        !target.TryGetWorldRectangle(targetCenter, targetAxisX, targetAxisY, targetHalfExtent))
+    {
+        return false;
+    }
+
+    const glm::vec2 delta = sourceCenter - targetCenter;
+    const glm::vec2 axes[] =
+    {
+        sourceAxisX,
+        sourceAxisY,
+        targetAxisX,
+        targetAxisY
+    };
+
+    float minimumPenetration = std::numeric_limits<float>::max();
+    glm::vec2 collisionNormal(0.0f);
+
+    for (const auto& axis : axes)
+    {
+        const float sourceRadius = sourceHalfExtent.x * std::abs(glm::dot(sourceAxisX, axis)) +
+            sourceHalfExtent.y * std::abs(glm::dot(sourceAxisY, axis));
+        const float targetRadius = targetHalfExtent.x * std::abs(glm::dot(targetAxisX, axis)) +
+            targetHalfExtent.y * std::abs(glm::dot(targetAxisY, axis));
+        const float projectedDistance = glm::dot(delta, axis);
+        const float penetration = sourceRadius + targetRadius - std::abs(projectedDistance);
+
+        if (!std::isfinite(penetration) || penetration < 0.0f)
+        {
+            // Separating axis found.
+            return false;
+        }
+
+        if (penetration < minimumPenetration)
+        {
+            minimumPenetration = penetration;
+            collisionNormal = projectedDistance < 0.0f ? -axis : axis;
+        }
+    }
+
+    hit.normal = collisionNormal;
+    hit.penetrationDepth = minimumPenetration;
+
+    const glm::vec2 tangent(
+        -hit.normal.y,
+        hit.normal.x);
+
+    // Determine the support feature of a rectangle.
+    // Its tangent projection represents either a point
+    // or an interval for a supporting face.
+    const auto getSupportInterval = [&tangent](
+            const glm::vec2& center,
+            const glm::vec2& axisX,
+            const glm::vec2& axisY,
+            const glm::vec2& halfExtent,
+            const glm::vec2& direction)
+    {
+        glm::vec2 supportCenter = center;
+        float tangentRadius = 0.0f;
+
+        constexpr float tolerance = 1e-5f;
+        const auto processAxis = [&](const glm::vec2& axis, float extent)
+        {
+            const float alignment = glm::dot(axis, direction);
+            if (std::abs(alignment) <= tolerance)
+            {
+                tangentRadius += extent * std::abs(glm::dot(axis, tangent));
+            }
+            else
+            {
+                supportCenter += axis * extent * (alignment > 0.0f ? 1.0f : -1.0f);
+            }
+        };
+
+        processAxis(axisX, halfExtent.x);
+        processAxis(axisY, halfExtent.y);
+
+        const float projection = glm::dot(supportCenter, tangent);
+
+        return glm::vec2(projection - tangentRadius, projection + tangentRadius);
+    };
+
+    // Work relative to the target center.
+    const glm::vec2 sourceInterval = getSupportInterval(
+        delta,
+        sourceAxisX,
+        sourceAxisY,
+        sourceHalfExtent,
+        -hit.normal);
+
+    const glm::vec2 targetInterval = getSupportInterval(
+        glm::vec2(0.0f),
+        targetAxisX,
+        targetAxisY,
+        targetHalfExtent,
+        hit.normal);
+
+    const float lower = std::max(sourceInterval.x, targetInterval.x);
+    const float upper = std::min(sourceInterval.y, targetInterval.y);
+    const float tangentCoordinate = 0.5f * lower + 0.5f * upper;
+    const float targetRadius = targetHalfExtent.x * std::abs(glm::dot(targetAxisX, hit.normal)) +
+                               targetHalfExtent.y * std::abs(glm::dot(targetAxisY, hit.normal));
+    const float normalCoordinate = targetRadius - 0.5f * hit.penetrationDepth;
+    hit.worldPoint = targetCenter + hit.normal * normalCoordinate + tangent * tangentCoordinate;
+
+    return true;
 }
 
 void CollisionWorld2D::NotifyCollisionBegin(PhysicalGeometry2D& source, const HitResult2D& hit)

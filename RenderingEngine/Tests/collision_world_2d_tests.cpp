@@ -482,3 +482,187 @@ TEST(CollisionWorld2D, RectangleCircleReversesHitResult)
 
     EXPECT_FLOAT_EQ(circleHit.penetrationDepth, rectangleHit.penetrationDepth);
 }
+
+TEST(CollisionWorld2D, RectangleRectangleCollision)
+{
+    SceneComponent2D sourceTransform;
+    SceneComponent2D targetTransform;
+
+    sourceTransform.SetPosition({ 15.0f, 0.0f });
+
+    RectanglePhysicalGeometry2D source(
+        sourceTransform,
+        MakeProperties(Mobility::Movable),
+        { 20.0f, 20.0f });
+
+    RectanglePhysicalGeometry2D target(
+        targetTransform,
+        MakeProperties(),
+        { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+    HitResult2D hit;
+
+    ASSERT_TRUE(world.TestCollision(source, target, hit));
+
+    EXPECT_EQ(hit.geometry, &target);
+    EXPECT_EQ(hit.normal, glm::vec2(1.0f, 0.0f));
+    EXPECT_FLOAT_EQ(hit.penetrationDepth, 5.0f);
+    EXPECT_EQ(hit.worldPoint, glm::vec2(7.5f, 0.0f));
+
+    // Touching.
+    sourceTransform.SetPosition({ 20.0f, 0.0f });
+
+    ASSERT_TRUE(world.TestCollision(source, target, hit));
+    EXPECT_FLOAT_EQ(hit.penetrationDepth, 0.0f);
+
+    // Separated.
+    sourceTransform.SetPosition({ 21.0f, 0.0f });
+
+    EXPECT_FALSE(world.TestCollision(source, target, hit));
+    EXPECT_EQ(hit.geometry, nullptr);
+}
+
+TEST(CollisionWorld2D, RotatedRectangleCollision)
+{
+    SceneComponent2D sourceTransform;
+    SceneComponent2D targetTransform;
+
+    sourceTransform.SetPosition({ 12.0f, 0.0f });
+    sourceTransform.SetRotation(90.0f);
+
+    RectanglePhysicalGeometry2D source(
+        sourceTransform,
+        MakeProperties(Mobility::Movable),
+        { 20.0f, 10.0f });
+
+    RectanglePhysicalGeometry2D target(
+        targetTransform,
+        MakeProperties(),
+        { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+    HitResult2D hit;
+
+    ASSERT_TRUE(world.TestCollision(source, target, hit));
+
+    EXPECT_NEAR(hit.normal.x, 1.0f, 1e-5f);
+    EXPECT_NEAR(hit.normal.y, 0.0f, 1e-5f);
+    EXPECT_NEAR(hit.penetrationDepth, 3.0f, 1e-5f);
+}
+
+TEST(CollisionWorld2D, RotatedRectangleSeparatingAxis)
+{
+    SceneComponent2D sourceTransform;
+    SceneComponent2D targetTransform;
+
+    sourceTransform.SetPosition({ 15.0f, 15.0f });
+    sourceTransform.SetRotation(45.0f);
+
+    RectanglePhysicalGeometry2D source(
+        sourceTransform,
+        MakeProperties(Mobility::Movable),
+        { 10.0f, 10.0f });
+
+    RectanglePhysicalGeometry2D target(
+        targetTransform,
+        MakeProperties(),
+        { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+    HitResult2D hit;
+
+    EXPECT_FALSE(world.TestCollision(source, target, hit));
+}
+
+TEST(CollisionWorld2D, RectangleInsideRectangle)
+{
+    SceneComponent2D sourceTransform;
+    SceneComponent2D targetTransform;
+
+    sourceTransform.SetPosition({ 6.0f, 0.0f });
+
+    RectanglePhysicalGeometry2D source(
+        sourceTransform,
+        MakeProperties(Mobility::Movable),
+        { 6.0f, 6.0f });
+
+    RectanglePhysicalGeometry2D target(
+        targetTransform,
+        MakeProperties(),
+        { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+    HitResult2D hit;
+
+    ASSERT_TRUE(world.TestCollision(source, target, hit));
+
+    EXPECT_EQ(hit.normal, glm::vec2(1.0f, 0.0f));
+    EXPECT_FLOAT_EQ(hit.penetrationDepth, 7.0f);
+}
+
+TEST(CollisionWorld2D, RectangleRectangleReversesHitResult)
+{
+    SceneComponent2D sourceTransform;
+    SceneComponent2D targetTransform;
+
+    RectanglePhysicalGeometry2D source(
+        sourceTransform,
+        MakeProperties(Mobility::Movable),
+        { 20.0f, 20.0f });
+
+    RectanglePhysicalGeometry2D target(
+        targetTransform,
+        MakeProperties(),
+        { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+
+    HitResult2D sourceHit;
+    HitResult2D targetHit;
+
+    ASSERT_TRUE(world.TestCollision(source, target, sourceHit));
+    ASSERT_TRUE(world.TestCollision(target, source, targetHit));
+
+    EXPECT_EQ(sourceHit.geometry, &target);
+    EXPECT_EQ(targetHit.geometry, &source);
+
+    EXPECT_EQ(sourceHit.normal, -targetHit.normal);
+
+    EXPECT_FLOAT_EQ(
+        sourceHit.penetrationDepth,
+        targetHit.penetrationDepth);
+
+    EXPECT_FLOAT_EQ(sourceHit.penetrationDepth, 20.0f);
+
+    EXPECT_EQ(sourceHit.worldPoint, targetHit.worldPoint);
+}
+
+TEST(CollisionWorld2D, RectangleRectangleContactPoint)
+{
+    SceneComponent2D sourceTransform;
+    SceneComponent2D targetTransform;
+
+    sourceTransform.SetPosition({ 15.0f, 6.0f });
+
+    RectanglePhysicalGeometry2D source(
+        sourceTransform,
+        MakeProperties(Mobility::Movable),
+        { 20.0f, 10.0f });
+
+    RectanglePhysicalGeometry2D target(
+        targetTransform,
+        MakeProperties(),
+        { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+    HitResult2D hit;
+
+    ASSERT_TRUE(world.TestCollision(source, target, hit));
+
+    EXPECT_EQ(hit.normal, glm::vec2(1.0f, 0.0f));
+    EXPECT_FLOAT_EQ(hit.penetrationDepth, 5.0f);
+
+    EXPECT_NEAR(hit.worldPoint.x, 7.5f, 1e-5f);
+    EXPECT_NEAR(hit.worldPoint.y, 5.5f, 1e-5f);
+}
