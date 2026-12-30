@@ -7,6 +7,7 @@
 #include "quad_2d.hpp"
 #include "circle_actor.hpp"
 #include "rectangle_actor.hpp"
+#include "moving_rectangle_actor.hpp"
 
 #include <glm/gtc/constants.hpp>
 #include <cmath>
@@ -38,6 +39,17 @@ void StartLevel::Initialize()
 	mPendingSpawns = sCircleCount;
 
 	SpawnPendingCircles();
+
+	std::uniform_real_distribution<float> randomAngle(0.0f, glm::two_pi<float>());
+	std::uniform_real_distribution<float> randomAngularVelocity(-glm::half_pi<float>(), glm::half_pi<float>());
+
+	const float direction = randomAngle(mRandomGenerator);
+
+	auto* rectangle = SpawnActor2D<MovingRectangleActor>();
+	rectangle->SetPosition({ 0.0f, 0.0f });
+	rectangle->SetRotation(glm::degrees(randomAngle(mRandomGenerator)));
+	rectangle->SetVelocity(glm::vec2(std::cos(direction), std::sin(direction)) * 80.0f);
+	rectangle->SetAngularVelocity(randomAngularVelocity(mRandomGenerator));
 }
 void StartLevel::Update(float deltaTime)
 {
