@@ -391,7 +391,77 @@ bool CollisionWorld2D::TestCircleCircle(const CirclePhysicalGeometry2D& source, 
 
 bool CollisionWorld2D::TestCircleRectangle(const CirclePhysicalGeometry2D& source, const RectanglePhysicalGeometry2D& target, HitResult2D& hit)
 {
-    return false;
+    glm::vec2 circleCenter;
+    float circleRadius = 0.0f;
+
+    glm::vec2 rectangleCenter;
+    glm::vec2 axisX;
+    glm::vec2 axisY;
+    glm::vec2 halfExtent;
+
+    if (!source.TryGetWorldCircle(circleCenter, circleRadius) ||
+        !target.TryGetWorldRectangle(rectangleCenter, axisX, axisY, halfExtent))
+    {
+        return false;
+    }
+
+    // Express the circle center in the rectangle's
+    // coordinate system, using world-space units.
+    const glm::vec2 delta = circleCenter - rectangleCenter;
+    const glm::vec2 localCenter(glm::dot(delta, axisX), glm::dot(delta, axisY));
+
+    // Find the closest point inside the rectangle.
+    const glm::vec2 closestPoint = glm::clamp(localCenter, -halfExtent, halfExtent);
+    const glm::vec2 offset = localCenter - closestPoint;
+    const float distanceSquared = glm::dot(offset, offset);
+    const float radiusSquared = circleRadius * circleRadius;
+
+    if (!std::isfinite(distanceSquared) || !std::isfinite(radiusSquared) ||
+        distanceSquared > radiusSquared)
+    {
+        return false;
+    }
+
+    glm::vec2 targetPoint;
+
+    if (distanceSquared > 0.0f)
+    {
+        // Circle center is outside the rectangle.
+        const float distance = std::sqrt(distanceSquared);
+        const glm::vec2 localNormal = offset / distance;
+
+        hit.normal = axisX * localNormal.x + axisY * localNormal.y;
+        hit.penetrationDepth = std::max(0.0f, circleRadius - distance);
+        targetPoint = rectangleCenter + axisX * closestPoint.x + axisY * closestPoint.y;
+    }
+    else
+    {
+        // Circle center is inside or on the rectangle.
+        // Select the nearest face for separation.
+        const glm::vec2 faceDistance = halfExtent - glm::abs(localCenter);
+        float distance = 0.0f;
+
+        if (faceDistance.x <= faceDistance.y)
+        {
+            hit.normal = localCenter.x >= 0.0f ? axisX : -axisX;
+            distance = faceDistance.x;
+        }
+        else
+        {
+            hit.normal = localCenter.y >= 0.0f ? axisY : -axisY;
+            distance = faceDistance.y;
+        }
+
+        hit.penetrationDepth = circleRadius + distance;
+        targetPoint = circleCenter + hit.normal * distance;
+    }
+
+    // Corresponding point on the circle surface.
+    const glm::vec2 sourcePoint = circleCenter - hit.normal * circleRadius;
+    // Representative contact point between the surfaces.
+    hit.worldPoint = 0.5f * sourcePoint + 0.5f * targetPoint;
+
+    return true;
 }
 
 bool CollisionWorld2D::TestRectangleCircle(const RectanglePhysicalGeometry2D& source, const CirclePhysicalGeometry2D& target, HitResult2D& hit)

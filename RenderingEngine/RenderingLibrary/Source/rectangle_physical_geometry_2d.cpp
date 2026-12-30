@@ -58,4 +58,42 @@ RectanglePhysicalGeometry2D::GetLocalSize() const
     return mLocalSize;
 }
 
+bool RectanglePhysicalGeometry2D::TryGetWorldRectangle(glm::vec2& center, glm::vec2& axisX, glm::vec2& axisY, glm::vec2& halfExtent) const
+{
+    const glm::mat4& worldMatrix = mTransform.GetWorldMatrix();
+
+    center = glm::vec2(worldMatrix[3]);
+    axisX = glm::vec2(worldMatrix[0]);
+    axisY = glm::vec2(worldMatrix[1]);
+
+    const float scaleXSquared = glm::dot(axisX, axisX);
+    const float scaleYSquared = glm::dot(axisY, axisY);
+
+    if (!std::isfinite(center.x) || !std::isfinite(center.y) ||
+        !std::isfinite(scaleXSquared) || !std::isfinite(scaleYSquared) ||
+        scaleXSquared <= 0.0f || scaleYSquared <= 0.0f)
+    {
+        return false;
+    }
+
+    const float scaleX = std::sqrt(scaleXSquared);
+    const float scaleY = std::sqrt(scaleYSquared);
+
+    axisX /= scaleX;
+    axisY /= scaleY;
+
+    constexpr float tolerance = 1e-5f;
+
+    // Rectangle axes must remain perpendicular.
+    if (std::abs(glm::dot(axisX, axisY)) > tolerance)
+    {
+        return false;
+    }
+
+    halfExtent = mLocalSize * 0.5f * glm::vec2(scaleX, scaleY);
+
+    return std::isfinite(halfExtent.x) && std::isfinite(halfExtent.y) &&
+        halfExtent.x > 0.0f && halfExtent.y > 0.0f;
+}
+
 } // namespace rendering_engine

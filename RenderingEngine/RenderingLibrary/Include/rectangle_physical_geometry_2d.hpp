@@ -52,6 +52,22 @@ public:
      */
     const glm::vec2& GetLocalSize() const;
 
+    /**
+     * @brief Obtains the world-space representation
+     *        of the rectangle.
+     *
+     * Supports rotation, uniform and non-uniform scaling.
+     * Degenerate and sheared transformations are not supported.
+     *
+     * @param center Rectangle center in world coordinates.
+     * @param axisX Normalized horizontal axis.
+     * @param axisY Normalized vertical axis.
+     * @param halfExtent Rectangle half extents in world units.
+     * @return True if a valid world-space rectangle
+     *         can be obtained.
+     */
+    bool TryGetWorldRectangle(glm::vec2& center, glm::vec2& axisX, glm::vec2& axisY, glm::vec2& halfExtent) const;
+
 private:
     glm::vec2 mLocalSize;
 };

@@ -13,15 +13,19 @@ using namespace rendering_engine;
 namespace
 {
 
-PhysicalProperties2D MakeProperties(
-    Mobility mobility = Mobility::Static,
-    bool enabled = true)
+PhysicalProperties2D MakeProperties(Mobility mobility = Mobility::Static, bool enabled = true)
 {
     PhysicalProperties2D properties;
-    properties.geometryType =
-        PhysicalGeometryType::Rectangle;
+    properties.geometryType = PhysicalGeometryType::Rectangle;
     properties.mobility = mobility;
     properties.collisionEnabled = enabled;
+    return properties;
+}
+
+PhysicalProperties2D MakeCircleProperties(Mobility mobility = Mobility::Movable)
+{
+    auto properties = MakeProperties(mobility);
+    properties.geometryType = PhysicalGeometryType::Circle;
     return properties;
 }
 
@@ -41,8 +45,7 @@ TEST(CollisionWorld2D, InitiallyEmpty)
 TEST(CollisionWorld2D, RegistersStaticGeometry)
 {
     SceneComponent2D transform;
-    RectanglePhysicalGeometry2D rectangle(
-        transform, MakeProperties());
+    RectanglePhysicalGeometry2D rectangle(transform, MakeProperties());
 
     CollisionWorld2D world;
     world.Register(&rectangle);
@@ -55,8 +58,7 @@ TEST(CollisionWorld2D, RegistersStaticGeometry)
 TEST(CollisionWorld2D, RegistersMovableGeometry)
 {
     SceneComponent2D transform;
-    RectanglePhysicalGeometry2D rectangle(
-        transform, MakeProperties(Mobility::Movable));
+    RectanglePhysicalGeometry2D rectangle(transform, MakeProperties(Mobility::Movable));
 
     CollisionWorld2D world;
     world.Register(&rectangle);
@@ -68,8 +70,7 @@ TEST(CollisionWorld2D, RegistersMovableGeometry)
 TEST(CollisionWorld2D, RejectsDisabledGeometry)
 {
     SceneComponent2D transform;
-    RectanglePhysicalGeometry2D rectangle(
-        transform, MakeProperties(Mobility::Static, false));
+    RectanglePhysicalGeometry2D rectangle(transform, MakeProperties(Mobility::Static, false));
 
     CollisionWorld2D world;
     world.Register(&rectangle);
@@ -81,8 +82,7 @@ TEST(CollisionWorld2D, RejectsDisabledGeometry)
 TEST(CollisionWorld2D, DuplicateRegistrationIsIgnored)
 {
     SceneComponent2D transform;
-    RectanglePhysicalGeometry2D rectangle(
-        transform, MakeProperties());
+    RectanglePhysicalGeometry2D rectangle(transform, MakeProperties());
 
     CollisionWorld2D world;
     world.Register(&rectangle);
@@ -350,4 +350,135 @@ TEST(CollisionWorld2D, CollisionNotificationsPreservePhysicalState)
 
     EXPECT_EQ(sourceNotifications, 1);
     EXPECT_EQ(targetNotifications, 1);
+}
+
+TEST(CollisionWorld2D, CircleRectangleFaceCollision)
+{
+    SceneComponent2D circleTransform;
+    SceneComponent2D rectangleTransform;
+
+    CirclePhysicalGeometry2D circle(circleTransform, MakeCircleProperties(), 8.0f);
+
+    RectanglePhysicalGeometry2D rectangle(rectangleTransform, MakeProperties(), { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+    HitResult2D hit;
+
+    circleTransform.SetPosition({ 15.0f, 0.0f });
+
+    ASSERT_TRUE(world.TestCollision(circle, rectangle, hit));
+
+    EXPECT_EQ(hit.geometry, &rectangle);
+    EXPECT_EQ(hit.normal, glm::vec2(1.0f, 0.0f));
+    EXPECT_FLOAT_EQ(hit.penetrationDepth, 3.0f);
+    EXPECT_EQ(hit.worldPoint, glm::vec2(8.5f, 0.0f));
+
+    // Touching the rectangle.
+    circleTransform.SetPosition({ 18.0f, 0.0f });
+
+    ASSERT_TRUE(world.TestCollision(circle, rectangle, hit));
+    EXPECT_FLOAT_EQ(hit.penetrationDepth, 0.0f);
+
+    // Separated from the rectangle.
+    circleTransform.SetPosition({ 19.0f, 0.0f });
+
+    EXPECT_FALSE(world.TestCollision(circle, rectangle, hit));
+    EXPECT_EQ(hit.geometry, nullptr);
+}
+
+TEST(CollisionWorld2D, CircleRectangleCornerCollision)
+{
+    SceneComponent2D circleTransform;
+    SceneComponent2D rectangleTransform;
+
+    circleTransform.SetPosition({ 13.0f, 14.0f });
+
+    CirclePhysicalGeometry2D circle(circleTransform, MakeCircleProperties(), 6.0f);
+
+    RectanglePhysicalGeometry2D rectangle(rectangleTransform, MakeProperties(), { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+    HitResult2D hit;
+
+    ASSERT_TRUE(world.TestCollision(circle, rectangle, hit));
+
+    EXPECT_NEAR(hit.normal.x, 0.6f, 1e-5f);
+    EXPECT_NEAR(hit.normal.y, 0.8f, 1e-5f);
+
+    EXPECT_FLOAT_EQ(hit.penetrationDepth, 1.0f);
+
+    EXPECT_NEAR(hit.worldPoint.x, 9.7f, 1e-5f);
+    EXPECT_NEAR(hit.worldPoint.y, 9.6f, 1e-5f);
+}
+
+TEST(CollisionWorld2D, CircleInsideRectangle)
+{
+    SceneComponent2D circleTransform;
+    SceneComponent2D rectangleTransform;
+
+    circleTransform.SetPosition({ 6.0f, 0.0f });
+
+    CirclePhysicalGeometry2D circle(circleTransform, MakeCircleProperties(), 3.0f);
+
+    RectanglePhysicalGeometry2D rectangle(rectangleTransform, MakeProperties(), { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+    HitResult2D hit;
+
+    ASSERT_TRUE(world.TestCollision(circle, rectangle, hit));
+
+    EXPECT_EQ(hit.normal, glm::vec2(1.0f, 0.0f));
+    EXPECT_FLOAT_EQ(hit.penetrationDepth, 7.0f);
+}
+
+TEST(CollisionWorld2D, CircleRotatedRectangleCollision)
+{
+    SceneComponent2D circleTransform;
+    SceneComponent2D rectangleTransform;
+
+    circleTransform.SetPosition({ 8.0f, 0.0f });
+    rectangleTransform.SetRotation(90.0f);
+
+    CirclePhysicalGeometry2D circle(circleTransform, MakeCircleProperties(), 4.0f);
+
+    RectanglePhysicalGeometry2D rectangle(rectangleTransform, MakeProperties(), { 20.0f, 10.0f });
+
+    CollisionWorld2D world;
+    HitResult2D hit;
+
+    ASSERT_TRUE(world.TestCollision(circle, rectangle, hit));
+
+    EXPECT_NEAR(hit.normal.x, 1.0f, 1e-5f);
+    EXPECT_NEAR(hit.normal.y, 0.0f, 1e-5f);
+
+    EXPECT_NEAR(hit.penetrationDepth, 1.0f, 1e-5f);
+}
+
+TEST(CollisionWorld2D, RectangleCircleReversesHitResult)
+{
+    SceneComponent2D circleTransform;
+    SceneComponent2D rectangleTransform;
+
+    circleTransform.SetPosition({ 15.0f, 0.0f });
+
+    CirclePhysicalGeometry2D circle(circleTransform, MakeCircleProperties(), 8.0f);
+    RectanglePhysicalGeometry2D rectangle(rectangleTransform, MakeProperties(), { 20.0f, 20.0f });
+
+    CollisionWorld2D world;
+
+    HitResult2D circleHit;
+    HitResult2D rectangleHit;
+
+    ASSERT_TRUE(world.TestCollision(circle, rectangle, circleHit));
+
+    ASSERT_TRUE(world.TestCollision(rectangle, circle, rectangleHit));
+
+    EXPECT_EQ(circleHit.geometry, &rectangle);
+    EXPECT_EQ(rectangleHit.geometry, &circle);
+
+    EXPECT_EQ(circleHit.normal, -rectangleHit.normal);
+
+    EXPECT_EQ(circleHit.worldPoint, rectangleHit.worldPoint);
+
+    EXPECT_FLOAT_EQ(circleHit.penetrationDepth, rectangleHit.penetrationDepth);
 }
