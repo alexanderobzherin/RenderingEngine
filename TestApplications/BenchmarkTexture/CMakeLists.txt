@@ -5,7 +5,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 #set the project name
-project(TextureBenchmark VERSION 0.1.0 LANGUAGES CXX)
+project(BenchmarkTexture VERSION 0.1.0 LANGUAGES CXX)
 
 #set header files
 file(GLOB_RECURSE HEADER_FILES
@@ -107,30 +107,30 @@ if(DEFINED ENV{VCPKG_ROOT} AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
 endif()
 
 #add the executable
-add_executable(TextureBenchmark ${HEADER_FILES} ${SRC_FILES})
+add_executable(BenchmarkTexture ${HEADER_FILES} ${SRC_FILES})
 
 if(WIN32 AND NOT RE_DEV_MODE)
     # The precompiled Windows SDK contains a Release Rendering Engine DLL.
     # Keep Debug consumer builds ABI-compatible with that binary while
     # preserving application debug symbols and breakpoints.
     set_property(
-        TARGET TextureBenchmark
+        TARGET BenchmarkTexture
         PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreadedDLL"
     )
 
     target_compile_definitions(
-        TextureBenchmark
+        BenchmarkTexture
         PRIVATE
             _ITERATOR_DEBUG_LEVEL=0
     )
 endif()
 
-target_include_directories(TextureBenchmark PUBLIC
+target_include_directories(BenchmarkTexture PUBLIC
 ${PROJECT_SOURCE_DIR}/Assets/Shaders/
 )
 
 if(UNIX)
-	set_target_properties(TextureBenchmark 
+	set_target_properties(BenchmarkTexture 
 	PROPERTIES
 		CXX_STANDARD 17
 		CXX_STANDARD_REQUIRED ON
@@ -140,14 +140,14 @@ if(UNIX)
 	)
 	if(CMAKE_BUILD_TYPE STREQUAL "Release")
 		add_custom_command(
-			TARGET TextureBenchmark
+			TARGET BenchmarkTexture
 			POST_BUILD
-			COMMAND ${CMAKE_STRIP} $<TARGET_FILE:TextureBenchmark>
+			COMMAND ${CMAKE_STRIP} $<TARGET_FILE:BenchmarkTexture>
 			COMMENT "Stripping Release executable"
 		)
 	endif()
 elseif(WIN32)
-	set_target_properties(TextureBenchmark PROPERTIES
+	set_target_properties(BenchmarkTexture PROPERTIES
 		CXX_STANDARD 17
 		CXX_STANDARD_REQUIRED ON
 		COMPILE_OPTIONS "/utf-8"
@@ -155,12 +155,12 @@ elseif(WIN32)
 endif()
 
 if(WIN32 AND RE_DEV_MODE)
-	target_link_libraries(TextureBenchmark 
+	target_link_libraries(BenchmarkTexture 
 		PRIVATE
 		RenderingEngine
 	)
 else()	
-	target_link_libraries(TextureBenchmark 
+	target_link_libraries(BenchmarkTexture 
 		PRIVATE
 			RenderingEngine::RenderingEngine 
 	)
@@ -232,7 +232,7 @@ set(flat_color_3d_frag_spv "${PATH_TO_COMPILED_SHADER_PATH}/FlatColor3D/FlatColo
 
 if(WIN32)
 add_custom_command(
-	TARGET TextureBenchmark  
+	TARGET BenchmarkTexture  
 	PRE_BUILD
 
 	COMMAND ${CMAKE_COMMAND} -E copy_directory
@@ -287,10 +287,10 @@ add_custom_command(
 	# Compile custom user shader from json files via calling MaterialCompiler
 	# TO DO
 
-	TARGET TextureBenchmark POST_BUILD
+	TARGET BenchmarkTexture POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_RUNTIME_DLLS:TextureBenchmark>
-            $<TARGET_FILE_DIR:TextureBenchmark>
+            $<TARGET_RUNTIME_DLLS:BenchmarkTexture>
+            $<TARGET_FILE_DIR:BenchmarkTexture>
     COMMAND_EXPAND_LISTS
 )
 endif()

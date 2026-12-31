@@ -26,7 +26,7 @@ if not defined SEARCH_DIR goto :standalone_fallback
 
 if exist "%SEARCH_DIR%\RenderingEngine\" if exist "%SEARCH_DIR%\UserApplications\" (
     set "ROOT_DIR=%SEARCH_DIR%"
-    set "PROJECT_BUILD_DIR=%SEARCH_DIR%\Build\UserApplications\TextureBenchmark"
+    set "PROJECT_BUILD_DIR=%SEARCH_DIR%\Build\UserApplications\BenchmarkTexture"
     echo Rendering Engine workspace found at: %SEARCH_DIR%
     goto :build
 )

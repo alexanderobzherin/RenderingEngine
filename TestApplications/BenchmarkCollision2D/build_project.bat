@@ -25,7 +25,7 @@ set "SEARCH_DIR=%PROJECT_SOURCE_DIR%"
 if not defined SEARCH_DIR goto :standalone_fallback
 
 if exist "%SEARCH_DIR%\RenderingEngine\" if exist "%SEARCH_DIR%\UserApplications\" (
-    set "PROJECT_BUILD_DIR=%SEARCH_DIR%\Build\UserApplications\Collision2D"
+    set "PROJECT_BUILD_DIR=%SEARCH_DIR%\Build\UserApplications\BenchmarkCollision2D"
     echo Rendering Engine workspace found at: %SEARCH_DIR%
     goto :build
 )

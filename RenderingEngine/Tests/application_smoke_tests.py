@@ -19,7 +19,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 APPLICATION_FOLDERS = ("ContentExamples", "TestApplications")
-EXCLUDED_APPLICATIONS = {"TextureBenchmark"}
+EXCLUDED_APPLICATIONS = {"BenchmarkTexture"}
 
 
 def run_build(command, cwd):

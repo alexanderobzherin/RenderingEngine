@@ -8,7 +8,7 @@
 
 set -eu
 
-PROJECT_NAME="Collision2D"
+PROJECT_NAME="BenchmarkCollision2D"
 BUILD_MODE="Debug"
 
 case "${1:-}" in

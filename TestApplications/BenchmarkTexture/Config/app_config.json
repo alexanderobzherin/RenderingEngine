@@ -1,5 +1,5 @@
 {
-  "appName": "Collision2D",
+  "appName": "BenchmarkTexture",
   "isFullScreen": false,
   "screenWidth": 800,
   "screenHeight": 600,
@@ -17,6 +17,6 @@
 
   "useSmoothedFPS": true,
   "targetFPS": 60,
-  "showStatsOverlay": true,
+  "showStatsOverlay": false,
   "showOrientationGizmo": false
 }

@@ -5,7 +5,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 #set the project name
-project(Collision2D VERSION 0.1.0 LANGUAGES CXX)
+project(BenchmarkCollision2D VERSION 0.1.0 LANGUAGES CXX)
 
 #set header files
 file(GLOB_RECURSE HEADER_FILES
@@ -107,30 +107,30 @@ if(DEFINED ENV{VCPKG_ROOT} AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
 endif()
 
 #add the executable
-add_executable(Collision2D ${HEADER_FILES} ${SRC_FILES})
+add_executable(BenchmarkCollision2D ${HEADER_FILES} ${SRC_FILES})
 
 if(WIN32 AND NOT RE_DEV_MODE)
     # The precompiled Windows SDK contains a Release Rendering Engine DLL.
     # Keep Debug consumer builds ABI-compatible with that binary while
     # preserving application debug symbols and breakpoints.
     set_property(
-        TARGET Collision2D
+        TARGET BenchmarkCollision2D
         PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreadedDLL"
     )
 
     target_compile_definitions(
-        Collision2D
+        BenchmarkCollision2D
         PRIVATE
             _ITERATOR_DEBUG_LEVEL=0
     )
 endif()
 
-target_include_directories(Collision2D PUBLIC
+target_include_directories(BenchmarkCollision2D PUBLIC
 ${PROJECT_SOURCE_DIR}/Assets/Shaders/
 )
 
 if(UNIX)
-	set_target_properties(Collision2D 
+	set_target_properties(BenchmarkCollision2D 
 	PROPERTIES
 		CXX_STANDARD 17
 		CXX_STANDARD_REQUIRED ON
@@ -140,14 +140,14 @@ if(UNIX)
 	)
 	if(CMAKE_BUILD_TYPE STREQUAL "Release")
 		add_custom_command(
-			TARGET Collision2D
+			TARGET BenchmarkCollision2D
 			POST_BUILD
-			COMMAND ${CMAKE_STRIP} $<TARGET_FILE:Collision2D>
+			COMMAND ${CMAKE_STRIP} $<TARGET_FILE:BenchmarkCollision2D>
 			COMMENT "Stripping Release executable"
 		)
 	endif()
 elseif(WIN32)
-	set_target_properties(Collision2D PROPERTIES
+	set_target_properties(BenchmarkCollision2D PROPERTIES
 		CXX_STANDARD 17
 		CXX_STANDARD_REQUIRED ON
 		COMPILE_OPTIONS "/utf-8"
@@ -155,12 +155,12 @@ elseif(WIN32)
 endif()
 
 if(WIN32 AND RE_DEV_MODE)
-	target_link_libraries(Collision2D 
+	target_link_libraries(BenchmarkCollision2D 
 		PRIVATE
 		RenderingEngine
 	)
 else()	
-	target_link_libraries(Collision2D 
+	target_link_libraries(BenchmarkCollision2D 
 		PRIVATE
 			RenderingEngine::RenderingEngine 
 	)
@@ -232,7 +232,7 @@ set(flat_color_3d_frag_spv "${PATH_TO_COMPILED_SHADER_PATH}/FlatColor3D/FlatColo
 
 if(WIN32)
 add_custom_command(
-	TARGET Collision2D  
+	TARGET BenchmarkCollision2D  
 	PRE_BUILD
 
 	COMMAND ${CMAKE_COMMAND} -E copy_directory
@@ -287,10 +287,10 @@ add_custom_command(
 	# Compile custom user shader from json files via calling MaterialCompiler
 	# TO DO
 
-	TARGET Collision2D POST_BUILD
+	TARGET BenchmarkCollision2D POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_RUNTIME_DLLS:Collision2D>
-            $<TARGET_FILE_DIR:Collision2D>
+            $<TARGET_RUNTIME_DLLS:BenchmarkCollision2D>
+            $<TARGET_FILE_DIR:BenchmarkCollision2D>
     COMMAND_EXPAND_LISTS
 )
 endif()

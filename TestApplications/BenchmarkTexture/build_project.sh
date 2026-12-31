@@ -8,7 +8,7 @@
 
 set -eu
 
-PROJECT_NAME="TextureBenchmark"
+PROJECT_NAME="BenchmarkTexture"
 BUILD_MODE="Debug"
 
 case "${1:-}" in
