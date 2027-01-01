@@ -55,7 +55,12 @@ void MovingRectangleActor::Update(float deltaTime)
 
 void MovingRectangleActor::SetVelocity(const glm::vec2& velocity)
 {
-    mRectangle->GetPhysicalGeometry()->SetLinearVelocity(velocity);
+    auto& level = static_cast<StartLevel&>(GetScene());
+
+    mRectangle->GetPhysicalGeometry()->SetLinearVelocity(
+        level.LimitLinearVelocity(
+            velocity,
+            "MovingRectangleActor: non-finite linear velocity."));
 }
 
 const glm::vec2& MovingRectangleActor::GetVelocity() const
@@ -65,6 +70,13 @@ const glm::vec2& MovingRectangleActor::GetVelocity() const
 
 void MovingRectangleActor::SetAngularVelocity(float velocity)
 {
+    if (!std::isfinite(velocity))
+    {
+        auto& level = static_cast<StartLevel&>(GetScene());
+        level.ReportInvalidPhysicalState("MovingRectangleActor: non-finite angular velocity.");
+        velocity = 0.0f;
+    }
+
     mRectangle->GetPhysicalGeometry()->SetAngularVelocity(velocity);
 }
 
@@ -75,14 +87,23 @@ float MovingRectangleActor::GetAngularVelocity() const
 
 void MovingRectangleActor::UpdateMovement(float deltaTime)
 {
-    const auto& level = static_cast<const StartLevel&>(GetScene());
-
+    auto& level = static_cast<StartLevel&>(GetScene());
     const glm::vec2 simulationHalfExtent = level.GetSimulationHalfExtent();
 
     const float rotation = std::remainder(
         GetRotation() +
         glm::degrees(GetAngularVelocity() * deltaTime),
         360.0f);
+
+    if (!std::isfinite(rotation))
+    {
+        level.ReportInvalidPhysicalState("MovingRectangleActor: non-finite rotation.");
+
+        SetRotation(0.0f);
+        SetAngularVelocity(0.0f);
+
+        return;
+    }
 
     const float angle = glm::radians(rotation);
     const float cosine = std::abs(std::cos(angle));
@@ -102,6 +123,20 @@ void MovingRectangleActor::UpdateMovement(float deltaTime)
 
     glm::vec2 velocity = GetVelocity();
     glm::vec2 position = GetPosition() + velocity * deltaTime;
+
+    if (!std::isfinite(position.x) || !std::isfinite(position.y))
+    {
+        level.ReportInvalidPhysicalState("MovingRectangleActor: non-finite position.");
+
+        SetVelocity(glm::vec2(0.0f));
+
+        if (!std::isfinite(GetPosition().x) || !std::isfinite(GetPosition().y))
+        {
+            SetPosition(glm::vec2(0.0f));
+        }
+
+        return;
+    }
 
     if (position.x < -limit.x)
     {
@@ -125,9 +160,13 @@ void MovingRectangleActor::UpdateMovement(float deltaTime)
         velocity.y = -std::abs(velocity.y);
     }
 
+    if (velocity != GetVelocity())
+    {
+        SetVelocity(velocity);
+    }
+
     SetPosition(position);
     SetRotation(rotation);
-    SetVelocity(velocity);
 }
 
 void MovingRectangleActor::OnCollisionBegin(const HitResult2D& hitResult)

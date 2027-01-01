@@ -59,6 +59,11 @@ void StartLevel::Initialize()
 }
 void StartLevel::Update(float deltaTime)
 {
+    if (!std::isfinite(deltaTime) || deltaTime < 0.0f)
+    {
+        ReportInvalidPhysicalState("StartLevel: invalid delta time.");
+        return;
+    }
 	UpdateSimulationBounds();
 
 	UpdateBenchmark();
@@ -79,6 +84,48 @@ void StartLevel::RequestCircleSpawn()
 const glm::vec2& StartLevel::GetSimulationHalfExtent() const
 {
 	return mSimulationHalfExtent;
+}
+glm::vec2 StartLevel::LimitLinearVelocity(const glm::vec2& velocity, const char* invalidStateReason)
+{
+    if (!std::isfinite(velocity.x) || !std::isfinite(velocity.y))
+    {
+        ReportInvalidPhysicalState(invalidStateReason);
+        return glm::vec2(0.0f);
+    }
+
+    const double x = static_cast<double>(velocity.x);
+    const double y = static_cast<double>(velocity.y);
+
+    const double speedSquared = x * x + y * y;
+
+    constexpr double maxSpeedSquared = static_cast<double>(sMaxLinearSpeed) * static_cast<double>(sMaxLinearSpeed);
+
+    if (speedSquared > maxSpeedSquared)
+    {
+        ++mVelocityLimitCount;
+
+        const double factor = sMaxLinearSpeed / std::sqrt(speedSquared);
+
+        return glm::vec2(static_cast<float>(x * factor), static_cast<float>(y * factor));
+    }
+
+    return velocity;
+}
+void StartLevel::ReportInvalidPhysicalState(const char* reason)
+{
+    if (!bInvalidPhysicalStateDetected)
+    {
+        bInvalidPhysicalStateDetected = true;
+
+        LOG_ERROR(
+            std::string("Invalid simulation state detected: ") +
+            reason);
+    }
+
+    if (mBenchmarkPhase != BenchmarkPhase::Finished)
+    {
+        AbortBenchmark(reason);
+    }
 }
 void StartLevel::UpdateSimulationBounds()
 {
@@ -147,8 +194,7 @@ void StartLevel::UpdateBenchmark()
     const auto currentTime = BenchmarkClock::now();
     const double elapsedSeconds = Seconds(currentTime - mBenchmarkPhaseStart).count();
 
-    if (mBenchmarkPhase == BenchmarkPhase::Measuring &&
-        elapsedSeconds >= sMeasurementSeconds)
+    if (mBenchmarkPhase == BenchmarkPhase::Measuring && elapsedSeconds >= sMeasurementSeconds)
     {
         ReportBenchmarkResults(elapsedSeconds);
         return;
@@ -176,8 +222,7 @@ void StartLevel::UpdateBenchmark()
         }
     }
 
-    if (mBenchmarkPhase == BenchmarkPhase::Warmup &&
-        elapsedSeconds >= sWarmupSeconds)
+    if (mBenchmarkPhase == BenchmarkPhase::Warmup && elapsedSeconds >= sWarmupSeconds)
     {
         LOG_INFO(
             "Collision2D benchmark: warm-up complete. "
@@ -185,6 +230,7 @@ void StartLevel::UpdateBenchmark()
 
         GetCollisionWorld2D().SetStatisticsEnabled(true);
 
+        mVelocityLimitCount = 0;
         mBenchmarkPhase = BenchmarkPhase::Measuring;
         mBenchmarkPhaseStart = BenchmarkClock::now();
     }
@@ -329,6 +375,19 @@ void StartLevel::ReportBenchmarkResults(double elapsedSeconds)
         << "P99: " << percentile(0.99) << "\n"
 
         << "Maximum: " << mCollisionTimeSamples.back() << "\n"
+
+        << "\n"
+        << "--- Simulation stability ---\n"
+
+        << "Maximum permitted linear speed: "
+        << sMaxLinearSpeed << "\n"
+
+        << "Velocity limit activations: "
+        << mVelocityLimitCount << "\n"
+
+        << "Invalid physical state detected: "
+        << (bInvalidPhysicalStateDetected ? "Yes" : "No")
+        << "\n"
 
         << "================================================";
 

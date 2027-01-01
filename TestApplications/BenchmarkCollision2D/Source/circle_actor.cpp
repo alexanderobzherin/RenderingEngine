@@ -5,6 +5,8 @@
 #include "interaction_router_2d.hpp"
 #include "start_level.hpp"
 
+#include <cmath>
+
 using namespace rendering_engine;
 
 namespace application
@@ -61,7 +63,11 @@ void CircleActor::Update(float deltaTime)
 
 void CircleActor::SetVelocity(const glm::vec2& velocity)
 {
-    mCircle->GetPhysicalGeometry()->SetLinearVelocity(velocity);
+    auto& level = static_cast<StartLevel&>(GetScene());
+
+    mCircle->GetPhysicalGeometry()->SetLinearVelocity(level.LimitLinearVelocity(
+                                                      velocity,
+                                                      "CircleActor: non-finite linear velocity."));
 }
 
 const glm::vec2& CircleActor::GetVelocity() const
@@ -91,7 +97,7 @@ void CircleActor::OnPressed()
 
 void CircleActor::UpdateMovement(float deltaTime)
 {
-    const auto& level = static_cast<const StartLevel&>(GetScene());
+    auto& level = static_cast<StartLevel&>(GetScene());
     const glm::vec2 halfExtent = level.GetSimulationHalfExtent();
 
     if (halfExtent.x < sRadius || halfExtent.y < sRadius)
@@ -102,6 +108,22 @@ void CircleActor::UpdateMovement(float deltaTime)
     glm::vec2 velocity = GetVelocity();
     const glm::vec2 limit = halfExtent - glm::vec2(sRadius);
     glm::vec2 newPosition = GetPosition() + velocity * deltaTime;
+
+    if (!std::isfinite(newPosition.x) || !std::isfinite(newPosition.y))
+    {
+        level.ReportInvalidPhysicalState("CircleActor: non-finite position.");
+
+        SetVelocity(glm::vec2(0.0f));
+
+        // Preserve the last position if it is still valid.
+        // Recover to the origin only if it is already corrupted.
+        if (!std::isfinite(GetPosition().x) || !std::isfinite(GetPosition().y))
+        {
+            SetPosition(glm::vec2(0.0f));
+        }
+
+        return;
+    }
 
     if (newPosition.x < -limit.x)
     {
@@ -125,7 +147,11 @@ void CircleActor::UpdateMovement(float deltaTime)
         velocity.y = -std::abs(velocity.y);
     }
 
-    SetVelocity(velocity);
+    if (velocity != GetVelocity())
+    {
+        SetVelocity(velocity);
+    }
+
     SetPosition(newPosition);
 }
 

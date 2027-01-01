@@ -27,7 +27,7 @@ public:
 	void Update(float deltaTime) override;
 	void SetVelocity(const glm::vec2& velocity);
 	const glm::vec2& GetVelocity() const;
-	static constexpr float sRadius = 18.0f;
+	static constexpr float sRadius = 8.0f;
 
 protected:
     void OnLifetimeIsOver() override;

@@ -1,6 +1,6 @@
 {
   "appName": "BenchmarkCollision2D",
-  "isFullScreen": false,
+  "isFullScreen": true,
   "screenWidth": 800,
   "screenHeight": 600,
 

@@ -35,6 +35,9 @@ public:
     void RequestCircleSpawn();
     const glm::vec2& GetSimulationHalfExtent() const;
 
+    glm::vec2 LimitLinearVelocity(const glm::vec2& velocity, const char* invalidStateReason);
+    void ReportInvalidPhysicalState(const char* reason);
+
 private:
     void UpdateSimulationBounds();
     void SpawnPendingCircles();
@@ -49,7 +52,7 @@ private:
     glm::vec2 mSimulationHalfExtent{ 0.0f };
     std::mt19937 mRandomGenerator{ 42U };
     std::size_t mPendingSpawns = 0;
-    static constexpr std::size_t sCircleCount = 32;
+    static constexpr std::size_t sCircleCount = 1024;
     static constexpr float sCircleSpeed = 100.0f;
 
     using BenchmarkClock = std::chrono::steady_clock;
@@ -72,6 +75,11 @@ private:
     CollisionStatistics2D mBenchmarkTotals;
 
     std::vector<double> mCollisionTimeSamples;
+
+    static constexpr float sMaxLinearSpeed = 200.0f;
+
+    std::size_t mVelocityLimitCount = 0;
+    bool bInvalidPhysicalStateDetected = false;
 };
 
 } //application
