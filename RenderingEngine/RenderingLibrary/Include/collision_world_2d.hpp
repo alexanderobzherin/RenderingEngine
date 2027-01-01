@@ -12,9 +12,37 @@
 #include <glm/glm.hpp>
 #include <vector>
 #include <functional>
+#include <cstddef>
+#include <cstdint>
 
 namespace rendering_engine
 {
+
+/**
+ * @brief Performance statistics of a single 2D collision
+ *        detection pass.
+ *
+ * Timing values are expressed in milliseconds.
+ * Collision counts represent geometry pairs rather than
+ * individual participant notifications.
+ */
+struct CollisionStatistics2D
+{
+    std::size_t staticGeometryCount = 0;
+    std::size_t movableGeometryCount = 0;
+
+    std::uint64_t candidatePairCount = 0;
+    std::uint64_t collisionTestCount = 0;
+    std::uint64_t overlappingPairCount = 0;
+
+    std::uint64_t collisionBeginCount = 0;
+    std::uint64_t collisionEndCount = 0;
+
+    double spatialUpdateMilliseconds = 0.0;
+    double detectionMilliseconds = 0.0;
+    double notificationMilliseconds = 0.0;
+    double totalMilliseconds = 0.0;
+};
 
 class PhysicalGeometry2D;
 class CirclePhysicalGeometry2D;
@@ -121,6 +149,27 @@ public:
 
     void TestCollisions();
 
+    /**
+     * @brief Enables or disables collision performance
+     *        statistics collection.
+     *
+     * Disabled by default.
+     */
+    void SetStatisticsEnabled(bool enabled)
+    {
+        bStatisticsEnabled = enabled;
+        mLastStatistics = CollisionStatistics2D{};
+    }
+
+    /**
+     * @brief Returns statistics from the most recent
+     *        instrumented collision detection pass.
+     */
+    const CollisionStatistics2D& GetLastStatistics() const
+    {
+        return mLastStatistics;
+    }
+
 private:
     static bool TestCircleCircle(const CirclePhysicalGeometry2D& source, const CirclePhysicalGeometry2D& target, HitResult2D& hit);
     static bool TestCircleRectangle(const CirclePhysicalGeometry2D& source, const RectanglePhysicalGeometry2D& target, HitResult2D& hit);
@@ -159,6 +208,9 @@ private:
     std::vector<CollisionPair> mOverlappingPairs;
     std::vector<CollisionPair> mNextOverlappingPairs;
     std::vector<PendingCollision> mPendingCollisionBegins;
+
+    bool bStatisticsEnabled = false;
+    CollisionStatistics2D mLastStatistics;
 };
 
 } // namespace rendering_engine

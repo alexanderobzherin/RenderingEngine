@@ -666,3 +666,76 @@ TEST(CollisionWorld2D, RectangleRectangleContactPoint)
     EXPECT_NEAR(hit.worldPoint.x, 7.5f, 1e-5f);
     EXPECT_NEAR(hit.worldPoint.y, 5.5f, 1e-5f);
 }
+
+TEST(CollisionWorld2D, CollectsCollisionStatistics)
+{
+    SceneComponent2D sourceTransform;
+    SceneComponent2D targetTransform;
+
+    targetTransform.SetPosition({ 15.0f, 0.0f });
+
+    PhysicalProperties2D sourceProperties;
+    sourceProperties.collisionEnabled = true;
+    sourceProperties.overlapEnabled = true;
+    sourceProperties.geometryType = PhysicalGeometryType::Circle;
+    sourceProperties.mobility = Mobility::Movable;
+
+    auto targetProperties = sourceProperties;
+    targetProperties.mobility = Mobility::Static;
+
+    CirclePhysicalGeometry2D source(sourceTransform, sourceProperties, 10.0f);
+    CirclePhysicalGeometry2D target(targetTransform, targetProperties, 10.0f);
+
+    CollisionWorld2D world;
+
+    world.Register(&source);
+    world.Register(&target);
+
+    world.SetStatisticsEnabled(true);
+
+    // First pass: collision begins.
+    world.TestCollisions();
+
+    auto statistics = world.GetLastStatistics();
+
+    EXPECT_EQ(statistics.staticGeometryCount, 1u);
+    EXPECT_EQ(statistics.movableGeometryCount, 1u);
+    EXPECT_EQ(statistics.candidatePairCount, 1u);
+    EXPECT_EQ(statistics.collisionTestCount, 1u);
+    EXPECT_EQ(statistics.overlappingPairCount, 1u);
+    EXPECT_EQ(statistics.collisionBeginCount, 1u);
+    EXPECT_EQ(statistics.collisionEndCount, 0u);
+
+    EXPECT_GE(statistics.totalMilliseconds, 0.0);
+
+    // Second pass: existing overlap persists.
+    world.TestCollisions();
+
+    statistics = world.GetLastStatistics();
+
+    EXPECT_EQ(statistics.collisionTestCount, 1u);
+    EXPECT_EQ(statistics.overlappingPairCount, 1u);
+    EXPECT_EQ(statistics.collisionBeginCount, 0u);
+    EXPECT_EQ(statistics.collisionEndCount, 0u);
+
+    // Third pass: collision ends.
+    targetTransform.SetPosition({ 100.0f, 0.0f });
+
+    world.TestCollisions();
+
+    statistics = world.GetLastStatistics();
+
+    EXPECT_EQ(statistics.collisionTestCount, 1u);
+    EXPECT_EQ(statistics.overlappingPairCount, 0u);
+    EXPECT_EQ(statistics.collisionBeginCount, 0u);
+    EXPECT_EQ(statistics.collisionEndCount, 1u);
+
+    // Statistics collection can be disabled.
+    world.SetStatisticsEnabled(false);
+
+    world.TestCollisions();
+
+    EXPECT_EQ(
+        world.GetLastStatistics().collisionTestCount,
+        0u);
+}

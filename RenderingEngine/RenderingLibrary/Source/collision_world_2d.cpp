@@ -1,4 +1,3 @@
-
 #include "collision_world_2d.hpp"
 #include "physical_geometry_2d.hpp"
 #include "circle_physical_geometry_2d.hpp"
@@ -10,6 +9,7 @@
 #include <functional>
 #include <utility>
 #include <limits>
+#include <chrono>
 
 namespace rendering_engine
 {
@@ -146,10 +146,11 @@ void CollisionWorld2D::Clear()
 {
     mStaticGeometry.clear();
     mMovableGeometry.clear();
-
     mOverlappingPairs.clear();
     mNextOverlappingPairs.clear();
     mPendingCollisionBegins.clear();
+
+    mLastStatistics = CollisionStatistics2D{};
 }
 
 std::size_t CollisionWorld2D::GetStaticCount() const
@@ -267,14 +268,35 @@ bool CollisionWorld2D::IsOverlapping(PhysicalGeometry2D* source, PhysicalGeometr
 
 void CollisionWorld2D::TestCollisions()
 {
+    using Clock = std::chrono::steady_clock;
+    const bool collectStatistics = bStatisticsEnabled;
+    CollisionStatistics2D statistics;
+    const auto startTime = collectStatistics ? Clock::now() : Clock::time_point{};
+
+    if (collectStatistics)
+    {
+        statistics.staticGeometryCount = mStaticGeometry.size();
+        statistics.movableGeometryCount = mMovableGeometry.size();
+    }
+
     mNextOverlappingPairs.clear();
     mPendingCollisionBegins.clear();
 
-    const auto collectCollision = [this](PhysicalGeometry2D* source, PhysicalGeometry2D* target)
+    const auto collectCollision = [this, collectStatistics, &statistics](PhysicalGeometry2D* source, PhysicalGeometry2D* target)
     {
+        if (collectStatistics)
+        {
+            ++statistics.candidatePairCount;
+        }
+
         if (!target->GetProperties().overlapEnabled)
         {
             return;
+        }
+
+        if (collectStatistics)
+        {
+            ++statistics.collisionTestCount;
         }
 
         HitResult2D hit;
@@ -321,6 +343,14 @@ void CollisionWorld2D::TestCollisions()
     // mNextOverlappingPairs now contains the previous state.
     mOverlappingPairs.swap(mNextOverlappingPairs);
 
+    if (collectStatistics)
+    {
+        statistics.overlappingPairCount = mOverlappingPairs.size();
+        statistics.collisionBeginCount = mPendingCollisionBegins.size();
+    }
+
+    const auto detectionEndTime = collectStatistics ? Clock::now() : Clock::time_point{};
+
     // Notify participants about newly established overlaps.
     for (const auto& pending : mPendingCollisionBegins)
     {
@@ -332,6 +362,11 @@ void CollisionWorld2D::TestCollisions()
     {
         if (!std::binary_search(mOverlappingPairs.begin(), mOverlappingPairs.end(), pair))
         {
+            if (collectStatistics)
+            {
+                ++statistics.collisionEndCount;
+            }
+
             pair.first->NotifyCollisionEnd(*pair.second);
             pair.second->NotifyCollisionEnd(*pair.first);
         }
@@ -339,6 +374,16 @@ void CollisionWorld2D::TestCollisions()
 
     mNextOverlappingPairs.clear();
     mPendingCollisionBegins.clear();
+
+    if (collectStatistics)
+    {
+        const auto endTime = Clock::now();
+        using Milliseconds = std::chrono::duration<double, std::milli>;
+        statistics.detectionMilliseconds = Milliseconds(detectionEndTime - startTime).count();
+        statistics.notificationMilliseconds = Milliseconds(endTime - detectionEndTime).count();
+        statistics.totalMilliseconds = Milliseconds(endTime - startTime).count();
+        mLastStatistics = statistics;
+    }
 }
 
 bool CollisionWorld2D::TestCircleCircle(const CirclePhysicalGeometry2D& source, const CirclePhysicalGeometry2D& target, HitResult2D& hit)
