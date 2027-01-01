@@ -8,9 +8,15 @@
 #include "circle_actor.hpp"
 #include "rectangle_actor.hpp"
 #include "moving_rectangle_actor.hpp"
+#include "logger.hpp"
+#include "input_controller.hpp"
 
 #include <glm/gtc/constants.hpp>
 #include <cmath>
+#include <algorithm>
+#include <iomanip>
+#include <sstream>
+#include <variant>
 
 using namespace rendering_engine;
 
@@ -55,7 +61,14 @@ void StartLevel::Update(float deltaTime)
 {
 	UpdateSimulationBounds();
 
+	UpdateBenchmark();
+
 	Scene::Update(deltaTime);
+
+	if (mBenchmarkPhase == BenchmarkPhase::Measuring)
+	{
+		CollectBenchmarkSample();
+	}
 
 	SpawnPendingCircles();
 }
@@ -104,5 +117,235 @@ void StartLevel::SpawnCircle()
 	auto* circle = SpawnActor2D<CircleActor>();
 	circle->SetPosition(position);
 	circle->SetVelocity(velocity);
+}
+void StartLevel::UpdateBenchmark()
+{
+    if (mBenchmarkPhase == BenchmarkPhase::Finished)
+    {
+        return;
+    }
+
+    using Seconds = std::chrono::duration<double>;
+
+    if (mBenchmarkPhase == BenchmarkPhase::Waiting)
+    {
+        mBenchmarkHalfExtent = mSimulationHalfExtent;
+
+        mBenchmarkTotals = CollisionStatistics2D{};
+
+        mCollisionTimeSamples.clear();
+        mCollisionTimeSamples.reserve(10000);
+
+        LOG_INFO(
+            "Collision2D benchmark: warm-up started. "
+            "Please do not interact with or resize the application.");
+
+        mBenchmarkPhase = BenchmarkPhase::Warmup;
+        mBenchmarkPhaseStart = BenchmarkClock::now();
+    }
+
+    const auto currentTime = BenchmarkClock::now();
+    const double elapsedSeconds = Seconds(currentTime - mBenchmarkPhaseStart).count();
+
+    if (mBenchmarkPhase == BenchmarkPhase::Measuring &&
+        elapsedSeconds >= sMeasurementSeconds)
+    {
+        ReportBenchmarkResults(elapsedSeconds);
+        return;
+    }
+
+    // Changes to the simulation area invalidate the workload.
+    if (mSimulationHalfExtent != mBenchmarkHalfExtent)
+    {
+        AbortBenchmark("Simulation area changed.");
+        return;
+    }
+
+    // User interactions can alter velocities, lifetimes
+    // and the population of physical geometries.
+    if (auto* input = GetInputController())
+    {
+        for (const auto& event : input->GetEvents())
+        {
+            if (std::holds_alternative<MouseButtonEvent>(event) ||
+                std::holds_alternative<TouchEvent>(event))
+            {
+                AbortBenchmark("User interaction detected.");
+                return;
+            }
+        }
+    }
+
+    if (mBenchmarkPhase == BenchmarkPhase::Warmup &&
+        elapsedSeconds >= sWarmupSeconds)
+    {
+        LOG_INFO(
+            "Collision2D benchmark: warm-up complete. "
+            "Starting 60-second measurement.");
+
+        GetCollisionWorld2D().SetStatisticsEnabled(true);
+
+        mBenchmarkPhase = BenchmarkPhase::Measuring;
+        mBenchmarkPhaseStart = BenchmarkClock::now();
+    }
+}
+void StartLevel::CollectBenchmarkSample()
+{
+    const auto& statistics = GetCollisionWorld2D().GetLastStatistics();
+
+    if (!mCollisionTimeSamples.empty())
+    {
+        if (statistics.staticGeometryCount != mBenchmarkTotals.staticGeometryCount ||
+            statistics.movableGeometryCount != mBenchmarkTotals.movableGeometryCount)
+        {
+            AbortBenchmark("Geometry population changed.");
+            return;
+        }
+    }
+
+    mBenchmarkTotals.staticGeometryCount = statistics.staticGeometryCount;
+    mBenchmarkTotals.movableGeometryCount = statistics.movableGeometryCount;
+    mBenchmarkTotals.candidatePairCount += statistics.candidatePairCount;
+    mBenchmarkTotals.collisionTestCount += statistics.collisionTestCount;
+    mBenchmarkTotals.overlappingPairCount += statistics.overlappingPairCount;
+    mBenchmarkTotals.collisionBeginCount += statistics.collisionBeginCount;
+    mBenchmarkTotals.collisionEndCount += statistics.collisionEndCount;
+    mBenchmarkTotals.spatialUpdateMilliseconds += statistics.spatialUpdateMilliseconds;
+    mBenchmarkTotals.detectionMilliseconds += statistics.detectionMilliseconds;
+    mBenchmarkTotals.notificationMilliseconds += statistics.notificationMilliseconds;
+    mBenchmarkTotals.totalMilliseconds += statistics.totalMilliseconds;
+    mCollisionTimeSamples.push_back(statistics.totalMilliseconds);
+}
+void StartLevel::ReportBenchmarkResults(double elapsedSeconds)
+{
+    // Stop instrumentation before formatting and reporting.
+    GetCollisionWorld2D().SetStatisticsEnabled(false);
+
+    mBenchmarkPhase = BenchmarkPhase::Finished;
+
+    if (mCollisionTimeSamples.empty())
+    {
+        LOG_WARNING("Collision2D benchmark: no samples collected.");
+        return;
+    }
+
+    std::sort(mCollisionTimeSamples.begin(), mCollisionTimeSamples.end());
+
+    const std::size_t sampleCount = mCollisionTimeSamples.size();
+    const double samples = static_cast<double>(sampleCount);
+
+    // Nearest-rank percentile.
+    const auto percentile = [this, sampleCount, samples](double fraction)
+    {
+        const auto index = static_cast<std::size_t>(std::ceil(fraction * samples)) - 1U;
+        return mCollisionTimeSamples[std::min(index, sampleCount - 1U)];
+    };
+
+    std::ostringstream report;
+
+    report << std::fixed << std::setprecision(6);
+
+    report
+        << "\n"
+        << "================================================\n"
+        << "           COLLISION 2D BENCHMARK RESULTS\n"
+        << "================================================\n"
+
+        << "Algorithm: Brute force\n"
+        << "Random seed: 42\n"
+        << "Warm-up duration (s): " << sWarmupSeconds << "\n"
+        << "Measurement duration (s): " << elapsedSeconds << "\n"
+
+        << "Simulation width: "
+        << mBenchmarkHalfExtent.x * 2.0f << "\n"
+
+        << "Simulation height: "
+        << mBenchmarkHalfExtent.y * 2.0f << "\n"
+
+        << "Collision passes: " << sampleCount << "\n"
+
+        << "Average passes per second: "
+        << samples / elapsedSeconds << "\n"
+
+        << "\n"
+        << "--- Geometry population ---\n"
+
+        << "Static geometries: "
+        << mBenchmarkTotals.staticGeometryCount << "\n"
+
+        << "Movable geometries: "
+        << mBenchmarkTotals.movableGeometryCount << "\n"
+
+        << "\n"
+        << "--- Collision operations ---\n"
+
+        << "Total candidate pairs: "
+        << mBenchmarkTotals.candidatePairCount << "\n"
+
+        << "Total collision tests: "
+        << mBenchmarkTotals.collisionTestCount << "\n"
+
+        << "Average tests per pass: "
+        << mBenchmarkTotals.collisionTestCount / samples << "\n"
+
+        << "Total overlapping pair observations: "
+        << mBenchmarkTotals.overlappingPairCount << "\n"
+
+        << "Collision begin events (pairs): "
+        << mBenchmarkTotals.collisionBeginCount << "\n"
+
+        << "Collision end events (pairs): "
+        << mBenchmarkTotals.collisionEndCount << "\n"
+
+        << "\n"
+        << "--- Average stage timings (ms/pass) ---\n"
+
+        << "Spatial update: "
+        << mBenchmarkTotals.spatialUpdateMilliseconds / samples
+        << "\n"
+
+        << "Collision detection: "
+        << mBenchmarkTotals.detectionMilliseconds / samples
+        << "\n"
+
+        << "Collision notifications: "
+        << mBenchmarkTotals.notificationMilliseconds / samples
+        << "\n"
+
+        << "Total: "
+        << mBenchmarkTotals.totalMilliseconds / samples
+        << "\n"
+
+        << "\n"
+        << "--- Total collision processing distribution (ms) ---\n"
+
+        << "Minimum: " << mCollisionTimeSamples.front() << "\n"
+
+        << "Mean: "
+        << mBenchmarkTotals.totalMilliseconds / samples << "\n"
+
+        << "P50: " << percentile(0.50) << "\n"
+        << "P95: " << percentile(0.95) << "\n"
+        << "P99: " << percentile(0.99) << "\n"
+
+        << "Maximum: " << mCollisionTimeSamples.back() << "\n"
+
+        << "================================================";
+
+    LOG_INFO(report.str());
+
+    LOG_INFO(
+        "Collision2D benchmark completed. "
+        "Interactive operation may now resume.");
+}
+void StartLevel::AbortBenchmark(const char* reason)
+{
+    GetCollisionWorld2D().SetStatisticsEnabled(false);
+
+    mBenchmarkPhase = BenchmarkPhase::Finished;
+
+    LOG_WARNING(
+        std::string("Collision2D benchmark aborted: ") +
+        reason);
 }
 }

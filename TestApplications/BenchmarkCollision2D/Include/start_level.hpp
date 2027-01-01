@@ -10,6 +10,8 @@
 #include <memory>
 #include <random>
 #include <cstddef>
+#include <chrono>
+#include <vector>
 
 using namespace rendering_engine;
 
@@ -38,12 +40,38 @@ private:
     void SpawnPendingCircles();
     void SpawnCircle();
 
+    void UpdateBenchmark();
+    void CollectBenchmarkSample();
+    void ReportBenchmarkResults(double elapsedSeconds);
+    void AbortBenchmark(const char* reason);
+
 private:
     glm::vec2 mSimulationHalfExtent{ 0.0f };
     std::mt19937 mRandomGenerator{ 42U };
     std::size_t mPendingSpawns = 0;
     static constexpr std::size_t sCircleCount = 32;
     static constexpr float sCircleSpeed = 100.0f;
+
+    using BenchmarkClock = std::chrono::steady_clock;
+    enum class BenchmarkPhase
+    {
+        Waiting,
+        Warmup,
+        Measuring,
+        Finished
+    };
+
+    BenchmarkPhase mBenchmarkPhase = BenchmarkPhase::Waiting;
+    BenchmarkClock::time_point mBenchmarkPhaseStart;
+
+    static constexpr double sWarmupSeconds = 5.0;
+    static constexpr double sMeasurementSeconds = 60.0;
+
+    glm::vec2 mBenchmarkHalfExtent{ 0.0f };
+
+    CollisionStatistics2D mBenchmarkTotals;
+
+    std::vector<double> mCollisionTimeSamples;
 };
 
 } //application
