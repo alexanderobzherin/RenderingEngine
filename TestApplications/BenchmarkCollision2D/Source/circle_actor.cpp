@@ -22,8 +22,11 @@ void CircleActor::Initialize()
 
 	bUpdateOnTick = true;
 
+    const auto& level = static_cast<StartLevel&>(GetScene());
+    mRadius = level.GetCircleSpawnRadius();
+
     Circle2D::Properties properties;
-    properties.radius = sRadius;
+    properties.radius = mRadius;
     properties.color = glm::vec4(0.45f, 0.78f, 0.96f, 1.0f);
     properties.outlineColor = glm::vec4(1.0f);
     properties.outlineThickness = 2.0f;
@@ -78,7 +81,7 @@ const glm::vec2& CircleActor::GetVelocity() const
 void CircleActor::OnLifetimeIsOver()
 {
     auto& level = static_cast<StartLevel&>(GetScene());
-    level.RequestCircleSpawn();
+    level.RequestCircleSpawn(mRadius);
 }
 
 void CircleActor::OnPressed()
@@ -100,13 +103,13 @@ void CircleActor::UpdateMovement(float deltaTime)
     auto& level = static_cast<StartLevel&>(GetScene());
     const glm::vec2 halfExtent = level.GetSimulationHalfExtent();
 
-    if (halfExtent.x < sRadius || halfExtent.y < sRadius)
+    if (halfExtent.x < mRadius || halfExtent.y < mRadius)
     {
         return;
     }
 
     glm::vec2 velocity = GetVelocity();
-    const glm::vec2 limit = halfExtent - glm::vec2(sRadius);
+    const glm::vec2 limit = halfExtent - glm::vec2(mRadius);
     glm::vec2 newPosition = GetPosition() + velocity * deltaTime;
 
     if (!std::isfinite(newPosition.x) || !std::isfinite(newPosition.y))

@@ -32,30 +32,14 @@ StartLevel::~StartLevel() = default;
 
 void StartLevel::Initialize()
 {
-	Scene::Initialize();
+    Scene::Initialize();
 
-	auto* rectangleActor1 = SpawnActor2D<RectangleActor>();
-	rectangleActor1->SetPosition({-100.0f, 0.0f});
-	auto* rectangleActor2 = SpawnActor2D<RectangleActor>();
-	rectangleActor2->SetPosition({100.0f, 0.0f });
+    SetBackgroundColor(glm::vec3(0.02f, 0.03f, 0.06f));
+    UpdateSimulationBounds();
 
-	SetBackgroundColor(glm::vec3(0.02f, 0.03f, 0.06f));
-	UpdateSimulationBounds();
-
-	mPendingSpawns = sCircleCount;
-
-	SpawnPendingCircles();
-
-	std::uniform_real_distribution<float> randomAngle(0.0f, glm::two_pi<float>());
-	std::uniform_real_distribution<float> randomAngularVelocity(-glm::half_pi<float>(), glm::half_pi<float>());
-
-	const float direction = randomAngle(mRandomGenerator);
-
-	auto* rectangle = SpawnActor2D<MovingRectangleActor>();
-	rectangle->SetPosition({ 0.0f, 0.0f });
-	rectangle->SetRotation(glm::degrees(randomAngle(mRandomGenerator)));
-	rectangle->SetVelocity(glm::vec2(std::cos(direction), std::sin(direction)) * 80.0f);
-	rectangle->SetAngularVelocity(randomAngularVelocity(mRandomGenerator));
+    LOG_INFO(
+        "BenchmarkCollision2D initialized. "
+        "Please do not interact with or resize the application.");
 }
 void StartLevel::Update(float deltaTime)
 {
@@ -77,9 +61,13 @@ void StartLevel::Update(float deltaTime)
 
 	SpawnPendingCircles();
 }
-void StartLevel::RequestCircleSpawn()
+void StartLevel::RequestCircleSpawn(float radius)
 {
-	++mPendingSpawns;
+    mPendingSpawns.push_back(radius);
+}
+float StartLevel::GetCircleSpawnRadius() const
+{
+    return mCircleSpawnRadius;
 }
 const glm::vec2& StartLevel::GetSimulationHalfExtent() const
 {
@@ -138,32 +126,132 @@ void StartLevel::UpdateSimulationBounds()
 }
 void StartLevel::SpawnPendingCircles()
 {
-	if (mSimulationHalfExtent.x < CircleActor::sRadius ||
-		mSimulationHalfExtent.y < CircleActor::sRadius)
-	{
-		return;
-	}
+    while (!mPendingSpawns.empty())
+    {
+        const float radius = mPendingSpawns.back();
 
-	while (mPendingSpawns > 0)
-	{
-		SpawnCircle();
-		--mPendingSpawns;
-	}
+        if (mSimulationHalfExtent.x < radius ||
+            mSimulationHalfExtent.y < radius)
+        {
+            return;
+        }
+
+        SpawnCircle(radius);
+        mPendingSpawns.pop_back();
+    }
 }
-void StartLevel::SpawnCircle()
+void StartLevel::SpawnStaticRectangles()
 {
-	const glm::vec2 limit = mSimulationHalfExtent - glm::vec2(CircleActor::sRadius);
+    constexpr std::size_t columns = 4;
+    constexpr std::size_t rows = 3;
 
-	std::uniform_real_distribution<float> randomX(-limit.x, limit.x);
-	std::uniform_real_distribution<float> randomY(-limit.y, limit.y);
-	std::uniform_real_distribution<float> randomAngle(0.0f, glm::two_pi<float>());
+    static_assert(columns * rows == sStaticRectangleCount);
 
-	const glm::vec2 position(randomX(mRandomGenerator), randomY(mRandomGenerator));
-	const float angle = randomAngle(mRandomGenerator);
-	const glm::vec2 velocity = glm::vec2(std::cos(angle), std::sin(angle)) * sCircleSpeed;
-	auto* circle = SpawnActor2D<CircleActor>();
-	circle->SetPosition(position);
-	circle->SetVelocity(velocity);
+    for (std::size_t row = 0; row < rows; ++row)
+    {
+        for (std::size_t column = 0; column < columns; ++column)
+        {
+            const float normalizedX = -0.65f + 1.30f * static_cast<float>(column) / static_cast<float>(columns - 1);
+            const float normalizedY = -0.55f + 1.10f * static_cast<float>(row) / static_cast<float>(rows - 1);
+            
+            auto* rectangle = SpawnActor2D<RectangleActor>();
+            rectangle->SetPosition(glm::vec2(
+                normalizedX * mSimulationHalfExtent.x,
+                normalizedY * mSimulationHalfExtent.y));
+        }
+    }
+}
+void StartLevel::SpawnMovingRectangle()
+{
+    // Radius of the rectangle's enclosing circle.
+    const float radius = 0.5f * std::hypot(MovingRectangleActor::sWidth, MovingRectangleActor::sHeight);
+    const glm::vec2 limit = mSimulationHalfExtent - glm::vec2(radius);
+
+    std::uniform_real_distribution<float> randomX(-limit.x, limit.x);
+    std::uniform_real_distribution<float> randomY(-limit.y, limit.y);
+    std::uniform_real_distribution<float> randomAngle(0.0f, glm::two_pi<float>());
+    std::uniform_real_distribution<float> randomAngularVelocity( -glm::half_pi<float>(), glm::half_pi<float>());
+
+    const float direction = randomAngle(mRandomGenerator);
+    auto* rectangle = SpawnActor2D<MovingRectangleActor>();
+
+    rectangle->SetPosition(glm::vec2(randomX(mRandomGenerator), randomY(mRandomGenerator)));
+    rectangle->SetRotation(glm::degrees(randomAngle(mRandomGenerator)));
+    rectangle->SetVelocity(glm::vec2(std::cos(direction), std::sin(direction)) * sRectangleSpeed);
+    rectangle->SetAngularVelocity(randomAngularVelocity(mRandomGenerator));
+}
+void StartLevel::StartBenchmarkStage()
+{
+    const auto& stage = sBenchmarkStages[mBenchmarkStageIndex];
+
+    std::size_t previousCircleCount = 0;
+    std::size_t previousRectangleCount = 0;
+
+    if (mBenchmarkStageIndex > 0)
+    {
+        const auto& previousStage = sBenchmarkStages[mBenchmarkStageIndex - 1];
+        previousCircleCount = previousStage.circleCount;
+        previousRectangleCount = previousStage.movingRectangleCount;
+    }
+    else
+    {
+        SpawnStaticRectangles();
+    }
+
+    for (std::size_t i = previousCircleCount; i < stage.circleCount; ++i)
+    {
+        SpawnCircle(stage.circleRadius);
+    }
+
+    for (std::size_t i = previousRectangleCount; i < stage.movingRectangleCount; ++i)
+    {
+        SpawnMovingRectangle();
+    }
+
+    if (mBenchmarkPhase == BenchmarkPhase::Finished)
+    {
+        return;
+    }
+
+    mBenchmarkTotals = CollisionStatistics2D{};
+
+    mCollisionTimeSamples.clear();
+    mCollisionTimeSamples.reserve(10000);
+
+    std::ostringstream message;
+    message
+        << "BenchmarkCollision2D: stage "
+        << mBenchmarkStageIndex + 1
+        << "/" << sBenchmarkStages.size()
+        << ", circles: " << stage.circleCount
+        << ", new circle radius: " << stage.circleRadius
+        << ", static rectangles: " << sStaticRectangleCount
+        << ", moving rectangles: " << stage.movingRectangleCount
+        << ". Warm-up started.";
+
+    LOG_INFO(message.str());
+
+    mBenchmarkPhase = BenchmarkPhase::Warmup;
+    mBenchmarkPhaseStart = BenchmarkClock::now();
+}
+void StartLevel::SpawnCircle(float radius)
+{
+    const glm::vec2 limit = mSimulationHalfExtent - glm::vec2(radius);
+    std::uniform_real_distribution<float> randomX(-limit.x, limit.x);
+    std::uniform_real_distribution<float> randomY(-limit.y, limit.y);
+    std::uniform_real_distribution<float> randomAngle(0.0f, glm::two_pi<float>());
+
+    const glm::vec2 position(randomX(mRandomGenerator), randomY(mRandomGenerator));
+    const float angle = randomAngle(mRandomGenerator);
+    const glm::vec2 velocity = glm::vec2(std::cos(angle), std::sin(angle)) * sCircleSpeed;
+
+    // CircleActor::Initialize() consumes this radius.
+    mCircleSpawnRadius = radius;
+
+    auto* circle = SpawnActor2D<CircleActor>();
+
+    circle->SetPosition(position);
+    circle->SetVelocity(velocity);
 }
 void StartLevel::UpdateBenchmark()
 {
@@ -174,41 +262,32 @@ void StartLevel::UpdateBenchmark()
 
     using Seconds = std::chrono::duration<double>;
 
-    if (mBenchmarkPhase == BenchmarkPhase::Waiting)
+    // Obtain simulation dimensions before the first stage.
+    if (mBenchmarkPhase == BenchmarkPhase::Waiting && mBenchmarkStageIndex == 0)
     {
+        if (mSimulationHalfExtent.x <= 0.0f || mSimulationHalfExtent.y <= 0.0f)
+        {
+            return;
+        }
+
+        // Ensure enough room for the static environment.
+        if (mSimulationHalfExtent.x < 160.0f || mSimulationHalfExtent.y < 160.0f)
+        {
+            AbortBenchmark("Simulation area is too small.");
+            return;
+        }
+
         mBenchmarkHalfExtent = mSimulationHalfExtent;
-
-        mBenchmarkTotals = CollisionStatistics2D{};
-
-        mCollisionTimeSamples.clear();
-        mCollisionTimeSamples.reserve(10000);
-
-        LOG_INFO(
-            "Collision2D benchmark: warm-up started. "
-            "Please do not interact with or resize the application.");
-
-        mBenchmarkPhase = BenchmarkPhase::Warmup;
-        mBenchmarkPhaseStart = BenchmarkClock::now();
     }
 
-    const auto currentTime = BenchmarkClock::now();
-    const double elapsedSeconds = Seconds(currentTime - mBenchmarkPhaseStart).count();
-
-    if (mBenchmarkPhase == BenchmarkPhase::Measuring && elapsedSeconds >= sMeasurementSeconds)
-    {
-        ReportBenchmarkResults(elapsedSeconds);
-        return;
-    }
-
-    // Changes to the simulation area invalidate the workload.
+    // Preserve the same simulation area for every stage.
     if (mSimulationHalfExtent != mBenchmarkHalfExtent)
     {
         AbortBenchmark("Simulation area changed.");
         return;
     }
 
-    // User interactions can alter velocities, lifetimes
-    // and the population of physical geometries.
+    // User interaction invalidates the benchmark scenario.
     if (auto* input = GetInputController())
     {
         for (const auto& event : input->GetEvents())
@@ -222,31 +301,78 @@ void StartLevel::UpdateBenchmark()
         }
     }
 
+    if (mBenchmarkPhase == BenchmarkPhase::Waiting)
+    {
+        StartBenchmarkStage();
+        return;
+    }
+
+    // Verify population during both warm-up and measurement.
+    const auto& stage = sBenchmarkStages[mBenchmarkStageIndex];
+    const auto& collisionWorld = GetCollisionWorld2D();
+
+    if (collisionWorld.GetStaticCount() != sStaticRectangleCount ||
+        collisionWorld.GetMovableCount() != stage.circleCount + stage.movingRectangleCount)
+    {
+        AbortBenchmark("Unexpected geometry population.");
+        return;
+    }
+
+    const auto currentTime = BenchmarkClock::now();
+    const double elapsedSeconds = Seconds(currentTime - mBenchmarkPhaseStart).count();
+
     if (mBenchmarkPhase == BenchmarkPhase::Warmup && elapsedSeconds >= sWarmupSeconds)
     {
         LOG_INFO(
-            "Collision2D benchmark: warm-up complete. "
-            "Starting 60-second measurement.");
+            "BenchmarkCollision2D: warm-up completed. "
+            "Starting measurement.");
 
         GetCollisionWorld2D().SetStatisticsEnabled(true);
 
         mVelocityLimitCount = 0;
+
         mBenchmarkPhase = BenchmarkPhase::Measuring;
         mBenchmarkPhaseStart = BenchmarkClock::now();
+
+        return;
+    }
+
+    if (mBenchmarkPhase == BenchmarkPhase::Measuring &&
+        elapsedSeconds >= sMeasurementSeconds)
+    {
+        ReportBenchmarkResults(elapsedSeconds);
+
+        if (mBenchmarkPhase == BenchmarkPhase::Finished)
+        {
+            return;
+        }
+
+        if (mBenchmarkStageIndex + 1 < sBenchmarkStages.size())
+        {
+            ++mBenchmarkStageIndex;
+
+            mBenchmarkPhase = BenchmarkPhase::Waiting;
+        }
+        else
+        {
+            mBenchmarkPhase = BenchmarkPhase::Finished;
+
+            LOG_INFO(
+                "BenchmarkCollision2D: all stages completed. "
+                "Interactive operation may now resume.");
+        }
     }
 }
 void StartLevel::CollectBenchmarkSample()
 {
     const auto& statistics = GetCollisionWorld2D().GetLastStatistics();
+    const auto& stage = sBenchmarkStages[mBenchmarkStageIndex];
 
-    if (!mCollisionTimeSamples.empty())
+    if (statistics.staticGeometryCount != sStaticRectangleCount ||
+        statistics.movableGeometryCount != stage.circleCount + stage.movingRectangleCount)
     {
-        if (statistics.staticGeometryCount != mBenchmarkTotals.staticGeometryCount ||
-            statistics.movableGeometryCount != mBenchmarkTotals.movableGeometryCount)
-        {
-            AbortBenchmark("Geometry population changed.");
-            return;
-        }
+        AbortBenchmark("Unexpected geometry population.");
+        return;
     }
 
     mBenchmarkTotals.staticGeometryCount = statistics.staticGeometryCount;
@@ -267,13 +393,13 @@ void StartLevel::ReportBenchmarkResults(double elapsedSeconds)
     // Stop instrumentation before formatting and reporting.
     GetCollisionWorld2D().SetStatisticsEnabled(false);
 
-    mBenchmarkPhase = BenchmarkPhase::Finished;
-
     if (mCollisionTimeSamples.empty())
     {
-        LOG_WARNING("Collision2D benchmark: no samples collected.");
+        AbortBenchmark("No samples collected.");
         return;
     }
+
+    const auto& stage = sBenchmarkStages[mBenchmarkStageIndex];
 
     std::sort(mCollisionTimeSamples.begin(), mCollisionTimeSamples.end());
 
@@ -312,6 +438,19 @@ void StartLevel::ReportBenchmarkResults(double elapsedSeconds)
 
         << "Average passes per second: "
         << samples / elapsedSeconds << "\n"
+
+        << "Benchmark stage: "
+        << mBenchmarkStageIndex + 1
+        << "/" << sBenchmarkStages.size() << "\n"
+
+        << "Circle count: "
+        << stage.circleCount << "\n"
+
+        << "New circle radius: "
+        << stage.circleRadius << "\n"
+
+        << "Moving rectangle count: "
+        << stage.movingRectangleCount << "\n"
 
         << "\n"
         << "--- Geometry population ---\n"
@@ -392,10 +531,6 @@ void StartLevel::ReportBenchmarkResults(double elapsedSeconds)
         << "================================================";
 
     LOG_INFO(report.str());
-
-    LOG_INFO(
-        "Collision2D benchmark completed. "
-        "Interactive operation may now resume.");
 }
 void StartLevel::AbortBenchmark(const char* reason)
 {

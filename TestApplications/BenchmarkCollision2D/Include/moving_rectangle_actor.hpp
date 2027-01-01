@@ -42,11 +42,13 @@ private:
     void UpdateMovement(float deltaTime);
     void OnCollisionBegin(const HitResult2D& hitResult);
 
+public:
+    static constexpr float sWidth = 70.0f;
+    static constexpr float sHeight = 40.0f;
+
 private:
     Rectangle2D* mRectangle = nullptr;
 
-    static constexpr float sWidth = 70.0f;
-    static constexpr float sHeight = 40.0f;
 };
 
 } // namespace application

@@ -7,6 +7,7 @@
 
 #include "scene.hpp"
 
+#include <array>
 #include <memory>
 #include <random>
 #include <cstddef>
@@ -32,7 +33,8 @@ public:
 	void Initialize() override;
 	void Update(float deltaTime) override;
 
-    void RequestCircleSpawn();
+    void RequestCircleSpawn(float radius);
+    float GetCircleSpawnRadius() const;
     const glm::vec2& GetSimulationHalfExtent() const;
 
     glm::vec2 LimitLinearVelocity(const glm::vec2& velocity, const char* invalidStateReason);
@@ -41,7 +43,11 @@ public:
 private:
     void UpdateSimulationBounds();
     void SpawnPendingCircles();
-    void SpawnCircle();
+    void SpawnCircle(float radius);
+    void SpawnStaticRectangles();
+    void SpawnMovingRectangle();
+
+    void StartBenchmarkStage();
 
     void UpdateBenchmark();
     void CollectBenchmarkSample();
@@ -51,9 +57,12 @@ private:
 private:
     glm::vec2 mSimulationHalfExtent{ 0.0f };
     std::mt19937 mRandomGenerator{ 42U };
-    std::size_t mPendingSpawns = 0;
-    static constexpr std::size_t sCircleCount = 1024;
+
+    std::vector<float> mPendingSpawns;
+    float mCircleSpawnRadius = 18.0f;
     static constexpr float sCircleSpeed = 100.0f;
+    static constexpr float sRectangleSpeed = 80.0f;
+    static constexpr std::size_t sStaticRectangleCount = 12;
 
     using BenchmarkClock = std::chrono::steady_clock;
     enum class BenchmarkPhase
@@ -64,11 +73,30 @@ private:
         Finished
     };
 
+    struct BenchmarkStage
+    {
+        std::size_t circleCount;
+        float circleRadius;
+        std::size_t movingRectangleCount;
+    };
+
+    static constexpr std::array<BenchmarkStage, 6> sBenchmarkStages
+    { {
+        {   32, 18.0f,  1 },
+        {   64, 16.0f,  2 },
+        {  128, 14.0f,  4 },
+        {  256, 12.0f,  8 },
+        {  512, 10.0f, 16 },
+        { 1024,  8.0f, 32 }
+    } };
+
+    std::size_t mBenchmarkStageIndex = 0;
+
     BenchmarkPhase mBenchmarkPhase = BenchmarkPhase::Waiting;
     BenchmarkClock::time_point mBenchmarkPhaseStart;
 
     static constexpr double sWarmupSeconds = 5.0;
-    static constexpr double sMeasurementSeconds = 60.0;
+    static constexpr double sMeasurementSeconds = 10.0;
 
     glm::vec2 mBenchmarkHalfExtent{ 0.0f };
 
@@ -80,6 +108,7 @@ private:
 
     std::size_t mVelocityLimitCount = 0;
     bool bInvalidPhysicalStateDetected = false;
+
 };
 
 } //application

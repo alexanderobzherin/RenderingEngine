@@ -27,7 +27,6 @@ public:
 	void Update(float deltaTime) override;
 	void SetVelocity(const glm::vec2& velocity);
 	const glm::vec2& GetVelocity() const;
-	static constexpr float sRadius = 8.0f;
 
 protected:
     void OnLifetimeIsOver() override;
@@ -43,6 +42,7 @@ private:
     bool bIsExpiring = false;
     float mExpirationStartTime = 0.0f;
     static constexpr float sExpirationDuration = 3.0f;
+    float mRadius = 18.0f;
 };
 
 } // namespace application
