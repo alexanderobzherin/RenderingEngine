@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Alexander Obzherin � Licensed under the zlib License. See LICENSE.md.
+// Copyright (c) 2021-2027 Alexander Obzherin � Licensed under the zlib License. See LICENSE.md.
 
 #include "image_data.hpp"
 #include "image_codec_jpeg.hpp"
