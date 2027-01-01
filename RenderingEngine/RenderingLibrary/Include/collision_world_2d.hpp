@@ -194,6 +194,10 @@ private:
         }
     };
     static CollisionPair MakeCollisionPair(PhysicalGeometry2D* first, PhysicalGeometry2D* second);
+
+    void TestCollisionsBruteForce(CollisionStatistics2D* statistics);
+
+    void CollectCollision(PhysicalGeometry2D* source, PhysicalGeometry2D* target, CollisionStatistics2D* statistics);
     
 private:
     std::vector<PhysicalGeometry2D*> mStaticGeometry;

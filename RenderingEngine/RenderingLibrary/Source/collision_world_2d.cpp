@@ -269,6 +269,8 @@ bool CollisionWorld2D::IsOverlapping(PhysicalGeometry2D* source, PhysicalGeometr
 void CollisionWorld2D::TestCollisions()
 {
     using Clock = std::chrono::steady_clock;
+    using Milliseconds = std::chrono::duration<double, std::milli>;
+
     const bool collectStatistics = bStatisticsEnabled;
     CollisionStatistics2D statistics;
     const auto startTime = collectStatistics ? Clock::now() : Clock::time_point{};
@@ -282,60 +284,8 @@ void CollisionWorld2D::TestCollisions()
     mNextOverlappingPairs.clear();
     mPendingCollisionBegins.clear();
 
-    const auto collectCollision = [this, collectStatistics, &statistics](PhysicalGeometry2D* source, PhysicalGeometry2D* target)
-    {
-        if (collectStatistics)
-        {
-            ++statistics.candidatePairCount;
-        }
-
-        if (!target->GetProperties().overlapEnabled)
-        {
-            return;
-        }
-
-        if (collectStatistics)
-        {
-            ++statistics.collisionTestCount;
-        }
-
-        HitResult2D hit;
-        if (!TestCollision(*source, *target, hit))
-        {
-            return;
-        }
-
-        const auto pair = MakeCollisionPair(source, target);
-        mNextOverlappingPairs.push_back(pair);
-
-        if (!std::binary_search(mOverlappingPairs.begin(), mOverlappingPairs.end(), pair))
-        {
-            mPendingCollisionBegins.push_back({ source, hit });
-        }
-    };
-
-    for (std::size_t sourceIndex = 0U; sourceIndex < mMovableGeometry.size(); ++sourceIndex)
-    {
-        auto* source = mMovableGeometry[sourceIndex];
-        if (!source->GetProperties().overlapEnabled)
-        {
-            continue;
-        }
-
-        // Movable against movable.
-        for (std::size_t targetIndex = sourceIndex + 1U;
-            targetIndex < mMovableGeometry.size();
-            ++targetIndex)
-        {
-            collectCollision(source, mMovableGeometry[targetIndex]);
-        }
-
-        // Movable against static.
-        for (auto* target : mStaticGeometry)
-        {
-            collectCollision(source, target);
-        }
-    }
+    // Collision detection algorithm.
+    TestCollisionsBruteForce(collectStatistics ? &statistics : nullptr);
 
     std::sort(mNextOverlappingPairs.begin(), mNextOverlappingPairs.end());
 
@@ -378,7 +328,6 @@ void CollisionWorld2D::TestCollisions()
     if (collectStatistics)
     {
         const auto endTime = Clock::now();
-        using Milliseconds = std::chrono::duration<double, std::milli>;
         statistics.detectionMilliseconds = Milliseconds(detectionEndTime - startTime).count();
         statistics.notificationMilliseconds = Milliseconds(endTime - detectionEndTime).count();
         statistics.totalMilliseconds = Milliseconds(endTime - startTime).count();
@@ -681,6 +630,65 @@ CollisionWorld2D::CollisionPair CollisionWorld2D::MakeCollisionPair(PhysicalGeom
     }
 
     return { first, second };
+}
+
+void CollisionWorld2D::TestCollisionsBruteForce(CollisionStatistics2D* statistics)
+{
+    for (std::size_t sourceIndex = 0U; sourceIndex < mMovableGeometry.size(); ++sourceIndex)
+    {
+        auto* source = mMovableGeometry[sourceIndex];
+
+        if (!source->GetProperties().overlapEnabled)
+        {
+            continue;
+        }
+
+        // Movable against movable.
+        for (std::size_t targetIndex = sourceIndex + 1U; targetIndex < mMovableGeometry.size(); ++targetIndex)
+        {
+            CollectCollision(source, mMovableGeometry[targetIndex], statistics);
+        }
+
+        // Movable against static.
+        for (auto* target : mStaticGeometry)
+        {
+            CollectCollision(source, target, statistics);
+        }
+    }
+}
+
+void CollisionWorld2D::CollectCollision(PhysicalGeometry2D* source, PhysicalGeometry2D* target, CollisionStatistics2D* statistics)
+{
+    if (statistics)
+    {
+        ++statistics->candidatePairCount;
+    }
+
+    if (!target->GetProperties().overlapEnabled)
+    {
+        return;
+    }
+
+    if (statistics)
+    {
+        ++statistics->collisionTestCount;
+    }
+
+    HitResult2D hit;
+
+    if (!TestCollision(*source, *target, hit))
+    {
+        return;
+    }
+
+    const auto pair = MakeCollisionPair(source, target);
+
+    mNextOverlappingPairs.push_back(pair);
+
+    if (!std::binary_search(mOverlappingPairs.begin(), mOverlappingPairs.end(), pair))
+    {
+        mPendingCollisionBegins.push_back({ source, hit });
+    }
 }
 
 } // namespace rendering_engine
