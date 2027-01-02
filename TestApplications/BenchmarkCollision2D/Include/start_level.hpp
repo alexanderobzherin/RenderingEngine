@@ -13,12 +13,14 @@
 #include <cstddef>
 #include <chrono>
 #include <vector>
+#include <string>
 
 using namespace rendering_engine;
 
 namespace rendering_engine
 {
 class SceneManager;
+class TextBlock2D;
 }
 
 namespace application
@@ -26,6 +28,13 @@ namespace application
 
 class StartLevel : public Scene
 {
+enum class BenchmarkPhase
+{
+    Waiting,
+    Warmup,
+    Measuring,
+    Finished
+};
 public:
 	StartLevel(SceneManager& sceneManager);
 	~StartLevel() override;
@@ -53,6 +62,9 @@ private:
     void CollectBenchmarkSample();
     void ReportBenchmarkResults(double elapsedSeconds);
     void AbortBenchmark(const char* reason);
+    void CollectFrameSample();
+    void DisplayBenchmarkPhase(BenchmarkPhase phase);
+    void SetBenchmarkPhase(BenchmarkPhase phase);
 
 private:
     glm::vec2 mSimulationHalfExtent{ 0.0f };
@@ -65,13 +77,7 @@ private:
     static constexpr std::size_t sStaticRectangleCount = 12;
 
     using BenchmarkClock = std::chrono::steady_clock;
-    enum class BenchmarkPhase
-    {
-        Waiting,
-        Warmup,
-        Measuring,
-        Finished
-    };
+
 
     struct BenchmarkStage
     {
@@ -103,12 +109,22 @@ private:
     CollisionStatistics2D mBenchmarkTotals;
 
     std::vector<double> mCollisionTimeSamples;
+    std::vector<double> mFrameTimeSamples;
+
+    bool bMeasuredFramePending = false;
+    bool bMeasurementStartPending = false;
 
     static constexpr float sMaxLinearSpeed = 200.0f;
 
     std::size_t mVelocityLimitCount = 0;
     bool bInvalidPhysicalStateDetected = false;
 
+    TextBlock2D* mDisplayText = nullptr;
+
+    bool bDisplayRefreshPending = true;
+    bool bBenchmarkAborted = false;
+
+    std::string mBenchmarkAbortReason;
 };
 
 } //application

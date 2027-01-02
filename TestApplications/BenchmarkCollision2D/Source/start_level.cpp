@@ -10,7 +10,11 @@
 #include "moving_rectangle_actor.hpp"
 #include "logger.hpp"
 #include "input_controller.hpp"
+#include "text_block_2d.hpp"
+#include "i_application.hpp"
 
+#include <numeric>
+#include <iostream>
 #include <glm/gtc/constants.hpp>
 #include <cmath>
 #include <algorithm>
@@ -48,18 +52,29 @@ void StartLevel::Update(float deltaTime)
         ReportInvalidPhysicalState("StartLevel: invalid delta time.");
         return;
     }
-	UpdateSimulationBounds();
 
-	UpdateBenchmark();
+    // Collect metrics for the previously completed frame.
+    CollectFrameSample();
+    UpdateSimulationBounds();
+    UpdateBenchmark();
 
-	Scene::Update(deltaTime);
+    // Refresh phase notification only when necessary.
+    if (bDisplayRefreshPending &&
+        mSimulationHalfExtent.x > 0.0f &&
+        mSimulationHalfExtent.y > 0.0f)
+    {
+        DisplayBenchmarkPhase(mBenchmarkPhase);
+        bDisplayRefreshPending = false;
+    }
 
-	if (mBenchmarkPhase == BenchmarkPhase::Measuring)
-	{
-		CollectBenchmarkSample();
-	}
+    Scene::Update(deltaTime);
 
-	SpawnPendingCircles();
+    if (mBenchmarkPhase == BenchmarkPhase::Measuring && !bMeasurementStartPending)
+    {
+        CollectBenchmarkSample();
+    }
+
+    SpawnPendingCircles();
 }
 void StartLevel::RequestCircleSpawn(float radius)
 {
@@ -182,6 +197,12 @@ void StartLevel::SpawnMovingRectangle()
 }
 void StartLevel::StartBenchmarkStage()
 {
+    mFrameTimeSamples.clear();
+    mFrameTimeSamples.reserve(10000);
+
+    bMeasuredFramePending = false;
+    bMeasurementStartPending = false;
+
     const auto& stage = sBenchmarkStages[mBenchmarkStageIndex];
 
     std::size_t previousCircleCount = 0;
@@ -231,7 +252,7 @@ void StartLevel::StartBenchmarkStage()
 
     LOG_INFO(message.str());
 
-    mBenchmarkPhase = BenchmarkPhase::Warmup;
+    SetBenchmarkPhase(BenchmarkPhase::Warmup);
     mBenchmarkPhaseStart = BenchmarkClock::now();
 }
 void StartLevel::SpawnCircle(float radius)
@@ -318,6 +339,16 @@ void StartLevel::UpdateBenchmark()
         return;
     }
 
+    if (mBenchmarkPhase == BenchmarkPhase::Measuring && bMeasurementStartPending)
+    {
+        bMeasurementStartPending = false;
+        mVelocityLimitCount = 0;
+        GetCollisionWorld2D().SetStatisticsEnabled(true);
+        mBenchmarkPhaseStart = BenchmarkClock::now();
+
+        return;
+    }
+
     const auto currentTime = BenchmarkClock::now();
     const double elapsedSeconds = Seconds(currentTime - mBenchmarkPhaseStart).count();
 
@@ -327,13 +358,8 @@ void StartLevel::UpdateBenchmark()
             "BenchmarkCollision2D: warm-up completed. "
             "Starting measurement.");
 
-        GetCollisionWorld2D().SetStatisticsEnabled(true);
-
-        mVelocityLimitCount = 0;
-
-        mBenchmarkPhase = BenchmarkPhase::Measuring;
-        mBenchmarkPhaseStart = BenchmarkClock::now();
-
+        bMeasurementStartPending = true;
+        SetBenchmarkPhase(BenchmarkPhase::Measuring);
         return;
     }
 
@@ -351,11 +377,11 @@ void StartLevel::UpdateBenchmark()
         {
             ++mBenchmarkStageIndex;
 
-            mBenchmarkPhase = BenchmarkPhase::Waiting;
+            SetBenchmarkPhase(BenchmarkPhase::Waiting);
         }
         else
         {
-            mBenchmarkPhase = BenchmarkPhase::Finished;
+            SetBenchmarkPhase(BenchmarkPhase::Finished);
 
             LOG_INFO(
                 "BenchmarkCollision2D: all stages completed. "
@@ -365,6 +391,8 @@ void StartLevel::UpdateBenchmark()
 }
 void StartLevel::CollectBenchmarkSample()
 {
+    bMeasuredFramePending = true;
+
     const auto& statistics = GetCollisionWorld2D().GetLastStatistics();
     const auto& stage = sBenchmarkStages[mBenchmarkStageIndex];
 
@@ -399,6 +427,20 @@ void StartLevel::ReportBenchmarkResults(double elapsedSeconds)
         return;
     }
 
+    if (mFrameTimeSamples.empty() || mFrameTimeSamples.size() != mCollisionTimeSamples.size())
+    {
+        AbortBenchmark("Incomplete frame timing samples.");
+        return;
+    }
+
+    std::sort(mFrameTimeSamples.begin(), mFrameTimeSamples.end());
+    const double totalFrameTime = std::accumulate(mFrameTimeSamples.begin(), mFrameTimeSamples.end(), 0.0);
+    const std::size_t frameSampleCount = mFrameTimeSamples.size();
+    const double minimumFPS = 1000.0 / mFrameTimeSamples.back();
+    const double maximumFPS = 1000.0 / mFrameTimeSamples.front();
+    const double averageFPS = 1000.0 * static_cast<double>(frameSampleCount) / totalFrameTime;
+    const auto frameP95Index = static_cast<std::size_t>(std::ceil(0.95 * static_cast<double>(frameSampleCount))) - 1U;
+    const double frameTimeP95 = mFrameTimeSamples[frameP95Index];
     const auto& stage = sBenchmarkStages[mBenchmarkStageIndex];
 
     std::sort(mCollisionTimeSamples.begin(), mCollisionTimeSamples.end());
@@ -460,6 +502,29 @@ void StartLevel::ReportBenchmarkResults(double elapsedSeconds)
 
         << "Movable geometries: "
         << mBenchmarkTotals.movableGeometryCount << "\n"
+
+        << "\n"
+        << "--- Application frame statistics ---\n"
+
+        << "Frame samples: "
+        << frameSampleCount << "\n"
+
+        << "Minimum FPS: "
+        << minimumFPS << "\n"
+
+        << "Average FPS: "
+        << averageFPS << "\n"
+
+        << "Maximum FPS: "
+        << maximumFPS << "\n"
+
+        << "Mean frame duration (ms): "
+        << totalFrameTime /
+        static_cast<double>(frameSampleCount)
+        << "\n"
+
+        << "P95 frame duration (ms): "
+        << frameTimeP95 << "\n"
 
         << "\n"
         << "--- Collision operations ---\n"
@@ -530,16 +595,140 @@ void StartLevel::ReportBenchmarkResults(double elapsedSeconds)
 
         << "================================================";
 
-    LOG_INFO(report.str());
+    const std::string reportText = report.str();
+
+    LOG_INFO(reportText);
+
+    std::cout << reportText << std::endl;
 }
 void StartLevel::AbortBenchmark(const char* reason)
 {
     GetCollisionWorld2D().SetStatisticsEnabled(false);
 
-    mBenchmarkPhase = BenchmarkPhase::Finished;
+    bMeasuredFramePending = false;
+    bMeasurementStartPending = false;
 
-    LOG_WARNING(
-        std::string("Collision2D benchmark aborted: ") +
-        reason);
+    bBenchmarkAborted = true;
+    mBenchmarkAbortReason = reason;
+
+    SetBenchmarkPhase(BenchmarkPhase::Finished);
+
+    const std::string message = std::string("Collision2D benchmark aborted: ") + reason;
+
+    LOG_WARNING(message);
+
+    std::cout << message << std::endl;
+}
+void StartLevel::CollectFrameSample()
+{
+    if (!bMeasuredFramePending)
+    {
+        return;
+    }
+
+    bMeasuredFramePending = false;
+
+    const auto* application = GetSceneManager().GetApplication();
+
+    if (!application)
+    {
+        AbortBenchmark("Application is unavailable.");
+        return;
+    }
+
+    const auto frameMetrics = application->GetFrameMetrics();
+
+    const double fps = static_cast<double>(frameMetrics.fpsRaw);
+
+    if (!std::isfinite(fps) || fps <= 0.0)
+    {
+        AbortBenchmark("Invalid frame metrics.");
+        return;
+    }
+
+    mFrameTimeSamples.push_back(1000.0 / fps);
+}
+void StartLevel::DisplayBenchmarkPhase(BenchmarkPhase phase)
+{
+    std::ostringstream text;
+    glm::vec4 color(1.0f);
+    const auto geometryCount = GetCollisionWorld2D().GetTotalCount();
+
+    switch (phase)
+    {
+        case BenchmarkPhase::Waiting:
+        {
+            color = glm::vec4(0.9f, 0.9f, 0.9f, 1.0f);
+            text << "Preparing benchmark stage " << mBenchmarkStageIndex + 1 << "/" << sBenchmarkStages.size();
+            break;
+        }
+        case BenchmarkPhase::Warmup:
+        {
+            color = glm::vec4(1.0f, 0.8f, 0.4f, 1.0f);
+            text << "WARM-UP - Stage "
+                << mBenchmarkStageIndex + 1
+                << "/" << sBenchmarkStages.size()
+                << "\nCollidable geometries: "
+                << geometryCount
+                << "\nPlease do not interact with the application.";
+            break;
+        }
+        case BenchmarkPhase::Measuring:
+        {
+            color = glm::vec4(0.65f, 0.9f, 1.0f, 1.0f);
+            text << "MEASURING - Stage "
+                << mBenchmarkStageIndex + 1
+                << "/" << sBenchmarkStages.size()
+                << "\nCollidable geometries: "
+                << geometryCount
+                << "\nPlease do not interact with the application.";
+            break;
+        }
+        case BenchmarkPhase::Finished:
+        {
+            if (bBenchmarkAborted)
+            {
+                color = glm::vec4(1.0f, 0.4f, 0.4f, 1.0f);
+                text << "BENCHMARK ABORTED"
+                    << "\n" << mBenchmarkAbortReason
+                    << "\nRestart application to repeat benchmark.";
+            }
+            else
+            {
+                color = glm::vec4(0.55f, 1.0f, 0.55f, 1.0f);
+                text << "BENCHMARK COMPLETED"
+                    << "\nAll " << sBenchmarkStages.size()
+                    << " stages completed successfully."
+                    << "\nResults available in console and runtime log.";
+            }
+            break;
+        }
+    }
+
+    // Temporary solution until 2D rendering order
+    // is implemented properly.
+    if (mDisplayText)
+    {
+        mDisplayText->Destroy();
+    }
+
+    TextBlock2D::Properties tbProp;
+
+    tbProp.fontName = "RobotoMono-Medium";
+    tbProp.fontSize = 16U;
+    tbProp.outlineThicknessPx = 1.0f;
+
+    mDisplayText = Spawn<TextBlock2D>(tbProp);
+
+    mDisplayText->SetText(text.str());
+    mDisplayText->SetTextColor(color);
+
+    mDisplayText->SetOutlineColor(glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    mDisplayText->SetPosition(glm::vec2(-mSimulationHalfExtent.x + 24.0f, -mSimulationHalfExtent.y + 40.0f));
+}
+void StartLevel::SetBenchmarkPhase(BenchmarkPhase phase)
+{
+    mBenchmarkPhase = phase;
+    bDisplayRefreshPending = true;
 }
 }
