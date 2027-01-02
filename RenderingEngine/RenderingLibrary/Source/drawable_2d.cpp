@@ -129,4 +129,38 @@ const PhysicalGeometry2D* Drawable2D::GetPhysicalGeometry() const
 	return mPhysicalGeometry.get();
 }
 
+void Drawable2D::SetRenderLayer(RenderLayer2D layer)
+{
+	if (mRenderLayer == layer)
+	{
+		return;
+	}
+
+	mRenderLayer = layer;
+
+	mScene.InvalidateRenderOrder2D();
+}
+
+RenderLayer2D Drawable2D::GetRenderLayer() const
+{
+	return mRenderLayer;
+}
+
+void Drawable2D::SetRenderOrder(int32_t order)
+{
+	if (mRenderOrder == order)
+	{
+		return;
+	}
+
+	mRenderOrder = order;
+
+	mScene.InvalidateRenderOrder2D();
+}
+
+int32_t Drawable2D::GetRenderOrder() const
+{
+	return mRenderOrder;
+}
+
 } // namespace rendering_engine

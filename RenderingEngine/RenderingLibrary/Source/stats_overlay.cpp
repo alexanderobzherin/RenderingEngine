@@ -46,6 +46,8 @@ void StatsOverlay::Initialize()
 	rectangleProp.color = mBgColor;
 	rectangleProp.size = { width, height };
 	mBackGround = CreateSubobject<Rectangle2D>(rectangleProp);
+	mBackGround->SetRenderLayer(RenderLayer2D::Overlay);
+	mBackGround->SetRenderOrder(0);
 	mBackGround->GetTransform().AttachTo(&mRootComponent);
 
 	const float middleX = width / 2.0f;
@@ -93,6 +95,20 @@ void StatsOverlay::Initialize()
 	mDrawValue = CreateSubobject<TextBlock2D>(tbProp);
 	mDrawValue->GetTransform().AttachTo(&mRootComponent);
 	mDrawValue->SetPosition(glm::vec2(column_1, row_3));
+
+	for (auto* textBlock : {
+	mFPSLabel,
+	mFPSValue,
+	mFrameLabel,
+	mFrameValue,
+	mUpdateLabel,
+	mUpdateValue,
+	mDrawLabel,
+	mDrawValue })
+	{
+		textBlock->SetRenderLayer(RenderLayer2D::Overlay);
+		textBlock->SetRenderOrder(1);
+	}
 }
 
 void StatsOverlay::Update(float deltaTime)

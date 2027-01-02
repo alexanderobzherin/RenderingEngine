@@ -290,6 +290,21 @@ private:
 	 */
 	void FlushDestroyed();
 
+	/**
+	 * @brief Registers a 2D drawable with the scene.
+	 */
+	void RegisterDrawable2D(Drawable2D* drawable);
+
+	/**
+	 * @brief Marks the cached 2D rendering order as invalid.
+	 */
+	void InvalidateRenderOrder2D();
+
+	/**
+	 * @brief Rebuilds the ordered list of 2D drawables.
+	 */
+	void RebuildRenderOrder2D();
+
 private:
 	SceneManager& mSceneManager;
 
@@ -301,6 +316,10 @@ private:
 
 	std::vector<Drawable3D*> mDrawables3D;
 	std::vector<Drawable2D*> mDrawables2D;
+
+	// Non-owning cache of drawables in rendering order.
+	std::vector<Drawable2D*> mOrderedDrawables2D;
+	bool bRenderOrder2DDirty = true;
 
 	std::vector<Drawable3D*> mPendingDestroy3D;
 	std::vector<Drawable2D*> mPendingDestroy2D;

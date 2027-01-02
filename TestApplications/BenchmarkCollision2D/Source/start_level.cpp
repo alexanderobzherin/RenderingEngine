@@ -705,24 +705,22 @@ void StartLevel::DisplayBenchmarkPhase(BenchmarkPhase phase)
         }
     }
 
-    // Temporary solution until 2D rendering order
-    // is implemented properly.
-    if (mDisplayText)
+    if (!mDisplayText)
     {
-        mDisplayText->Destroy();
+        TextBlock2D::Properties tbProp;
+
+        tbProp.fontName = "RobotoMono-Medium";
+        tbProp.fontSize = 16U;
+        tbProp.outlineThicknessPx = 1.0f;
+
+        mDisplayText = Spawn<TextBlock2D>(tbProp);
+
+        mDisplayText->SetRenderLayer(RenderLayer2D::Overlay);
+        mDisplayText->SetRenderOrder(10);
     }
-
-    TextBlock2D::Properties tbProp;
-
-    tbProp.fontName = "RobotoMono-Medium";
-    tbProp.fontSize = 16U;
-    tbProp.outlineThicknessPx = 1.0f;
-
-    mDisplayText = Spawn<TextBlock2D>(tbProp);
 
     mDisplayText->SetText(text.str());
     mDisplayText->SetTextColor(color);
-
     mDisplayText->SetOutlineColor(glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
     mDisplayText->SetPosition(glm::vec2(-mSimulationHalfExtent.x + 24.0f, -mSimulationHalfExtent.y + 40.0f));
 }

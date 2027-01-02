@@ -11,11 +11,23 @@
 #include "physical_geometry_2d.hpp"
 
 #include <memory>
+#include <cstdint>
 
 namespace rendering_engine
 {
 
 class Camera2D;
+
+/**
+ * @brief Defines the rendering layer of a 2D drawable.
+ *
+ * Layers are rendered in ascending order.
+ */
+enum class RenderLayer2D : uint8_t
+{
+	World = 0,
+	Overlay = 1
+};
 
 /**
  * @brief Base class for drawable objects in 2D space.
@@ -134,9 +146,36 @@ public:
 	PhysicalGeometry2D* GetPhysicalGeometry();
 	const PhysicalGeometry2D* GetPhysicalGeometry() const;
 
+	/**
+	 * @brief Sets the rendering layer of the drawable.
+	 */
+	void SetRenderLayer(RenderLayer2D layer);
+
+	/**
+	 * @brief Returns the rendering layer of the drawable.
+	 */
+	RenderLayer2D GetRenderLayer() const;
+
+	/**
+	 * @brief Sets the rendering order within the current layer.
+	 *
+	 * Higher values are rendered in front of lower values.
+	 * Equal values preserve drawable registration order.
+	 */
+	void SetRenderOrder(int32_t order);
+
+	/**
+	 * @brief Returns the rendering order within the current layer.
+	 */
+	int32_t GetRenderOrder() const;
+
 protected:
 	SceneComponent2D mSceneComponent;
 	std::unique_ptr<PhysicalGeometry2D> mPhysicalGeometry;
+
+private:
+	RenderLayer2D mRenderLayer = RenderLayer2D::World;
+	int32_t mRenderOrder = 0;
 };
 
 } // namespace rendering_engine

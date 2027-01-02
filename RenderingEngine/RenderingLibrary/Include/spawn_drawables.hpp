@@ -29,6 +29,8 @@
 #include "quad_2d.hpp"
 #include "circle_2d.hpp"
 
+#include <utility>
+
 namespace rendering_engine
 {
 	
@@ -83,24 +85,24 @@ inline TextBlockBillboard* Scene::Spawn<TextBlockBillboard, TextBlockBillboard::
 template <>
 inline Sprite2D* Scene::Spawn<Sprite2D, std::string>(std::string textureName)
 {
-	mDrawables2D.push_back(new Sprite2D(mSceneManager.GetRenderResourceContext(), *this, textureName));
-	Sprite2D* sprite2D = static_cast<Sprite2D*>(mDrawables2D.back());
+	Sprite2D* sprite2D = new Sprite2D(mSceneManager.GetRenderResourceContext(), *this, textureName);
+	RegisterDrawable2D(sprite2D);
 	sprite2D->Initialize();
 	return sprite2D;
 }
 template <>
 inline TextBlock2D* Scene::Spawn<TextBlock2D, TextBlock2D::Properties>(TextBlock2D::Properties prop)
 {
-	mDrawables2D.push_back(new TextBlock2D(*this, mSceneManager.GetTextRenderer(), prop));
-	TextBlock2D* textBlock = static_cast<TextBlock2D*>(mDrawables2D.back());
+	TextBlock2D* textBlock = new TextBlock2D(*this, mSceneManager.GetTextRenderer(), prop);
+	RegisterDrawable2D(textBlock);
 	return textBlock;
 }
 
 template <>
 inline Rectangle2D* Scene::Spawn<Rectangle2D, Rectangle2D::Properties>(Rectangle2D::Properties prop)
 {
-	mDrawables2D.push_back(new Rectangle2D(mSceneManager.GetRenderResourceContext(), *this, prop));
-	Rectangle2D* rectangle2D = static_cast<Rectangle2D*>(mDrawables2D.back());
+	Rectangle2D* rectangle2D = new Rectangle2D(mSceneManager.GetRenderResourceContext(), *this, prop);
+	RegisterDrawable2D(rectangle2D);
 	rectangle2D->Initialize();
 	return rectangle2D;
 }
@@ -108,8 +110,8 @@ inline Rectangle2D* Scene::Spawn<Rectangle2D, Rectangle2D::Properties>(Rectangle
 template <>
 inline Circle2D* Scene::Spawn<Circle2D, Circle2D::Properties>(Circle2D::Properties prop)
 {
-	mDrawables2D.push_back(new Circle2D(mSceneManager.GetRenderResourceContext(), *this, prop));
-	Circle2D* circle2D = static_cast<Circle2D*>(mDrawables2D.back());
+	Circle2D* circle2D = new Circle2D(mSceneManager.GetRenderResourceContext(), *this, prop);
+	RegisterDrawable2D(circle2D);
 	circle2D->Initialize();
 	return circle2D;
 }
@@ -117,8 +119,8 @@ inline Circle2D* Scene::Spawn<Circle2D, Circle2D::Properties>(Circle2D::Properti
 template <>
 inline Quad2D* Scene::Spawn<Quad2D, std::string>(std::string materialName)
 {
-	mDrawables2D.push_back(new Quad2D(materialName, mSceneManager.GetRenderResourceContext(), *this));
-	Quad2D* quad2D = static_cast<Quad2D*>(mDrawables2D.back());
+	Quad2D* quad2D = new Quad2D(materialName, mSceneManager.GetRenderResourceContext(), *this);
+	RegisterDrawable2D(quad2D);
 	quad2D->Initialize();
 	return quad2D;
 }

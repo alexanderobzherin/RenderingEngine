@@ -14,6 +14,8 @@
 #include "input_controller.hpp"
 #include "gizmo.hpp"
 
+#include <algorithm>
+
 namespace rendering_engine
 {
 
@@ -152,7 +154,9 @@ void Scene::Draw()
 
 	if (mActiveCamera2D)
 	{
-		for (auto& drawable2D : mDrawables2D)
+		RebuildRenderOrder2D();
+
+		for (auto* drawable2D : mOrderedDrawables2D)
 		{
 			drawable2D->Draw(*mActiveCamera2D);
 		}
@@ -164,6 +168,9 @@ void Scene::Shutdown()
 	mInteractionRouter2D.Clear();
     // Finish any queued destroys first (so we don't double-delete later)
     FlushDestroyed();
+
+	mOrderedDrawables2D.clear();
+	bRenderOrder2DDirty = true;
 
 	// Destroy drawables FIRST (they may reference actor transforms as parents)
     for (auto* d : mDrawables2D) { if (d) { d->Shutdown(); delete d; } }
@@ -263,11 +270,13 @@ void Scene::FlushDestroyed()
 	for (auto* d : mPendingDestroy2D)
 	{
 		auto it = std::find(mDrawables2D.begin(), mDrawables2D.end(), d);
+
 		if (it != mDrawables2D.end())
 		{
 			(*it)->Shutdown();
 			delete* it;
 			mDrawables2D.erase(it);
+			InvalidateRenderOrder2D();
 		}
 	}
 	mPendingDestroy2D.clear();
@@ -295,6 +304,43 @@ void Scene::FlushDestroyed()
 		}
 	}
 	mPendingDestroyActors2D.clear();
+}
+
+void Scene::RegisterDrawable2D(Drawable2D* drawable)
+{
+	mDrawables2D.push_back(drawable);
+
+	InvalidateRenderOrder2D();
+}
+
+void Scene::InvalidateRenderOrder2D()
+{
+	bRenderOrder2DDirty = true;
+}
+
+void Scene::RebuildRenderOrder2D()
+{
+	if (!bRenderOrder2DDirty)
+	{
+		return;
+	}
+
+	mOrderedDrawables2D = mDrawables2D;
+
+	std::stable_sort(
+		mOrderedDrawables2D.begin(),
+		mOrderedDrawables2D.end(),
+		[](const Drawable2D* lhs, const Drawable2D* rhs)
+		{
+			if (lhs->GetRenderLayer() != rhs->GetRenderLayer())
+			{
+				return lhs->GetRenderLayer() < rhs->GetRenderLayer();
+			}
+
+			return lhs->GetRenderOrder() < rhs->GetRenderOrder();
+		});
+
+	bRenderOrder2DDirty = false;
 }
 
 void Scene::SetBackgroundColor(glm::vec3 color)
